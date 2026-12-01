@@ -31,7 +31,7 @@ Mục 4 "Review" của task: bảng nhận xét (Blocker / Major / Minor / Nit, 
 ## Gắn nhóm lỗi
 Mỗi nhận xét / lỗi bạn ghi phải có cột **Nhóm** (mã trong `management/lessons/README.md`). Trùng một `LL-xxx` đã có rào chắn → ghi `tái phạm LL-xxx`. Xem skill `agent-ops:lessons-learned` mục 1.
 
-Bằng chứng test: không chạy lại unit/integration khi file bằng chứng chạy test (`test-run.json`) khớp HEAD và CI xanh (skill `agent-ops:testing` § bằng chứng chạy test).
+Bằng chứng test: không chạy lại unit/integration khi file bằng chứng chạy test (`test-run.json`) khớp HEAD và CI xanh (skill `agent-ops:testing` § bằng chứng chạy test). Dự án không có CI: theo skill `agent-ops:testing` § dự án không có CI. Có dấu ở commit code cuối thì không chạy lại script kiểm local.
 
 ## Ngữ cảnh và lệnh
 - Gộp các lệnh đọc không phụ thuộc nhau vào một lượt gọi (`a; b; c`) hoặc gọi song song; mỗi output giữ **dưới ~28K ký tự** (chia theo dải dòng). Output tràn ra file `tool-results/` thì đọc đoạn cần, không `Read` nguyên file.

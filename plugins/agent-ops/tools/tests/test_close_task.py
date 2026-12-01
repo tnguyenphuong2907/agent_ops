@@ -81,6 +81,11 @@ class Helpers(unittest.TestCase):
         with self.assertRaises(ValueError):
             ct.mark_epic_row(EPIC, "E09-T09", "x")
 
+    def test_porcelain_paths_keeps_first_char_of_unstaged_line(self):
+        status = " M management/tasks/a.md\nM  b.md\n"
+        self.assertEqual(ct.porcelain_paths(status), ["management/tasks/a.md", "b.md"])
+        self.assertEqual(ct.porcelain_paths(""), [])
+
     def test_infer_id(self):
         self.assertEqual(ct.infer_id("feat/E04-T68-s0-cap"), "E04-T68")
         with self.assertRaises(SystemExit):

@@ -84,6 +84,9 @@ def build(sub_id: str, rnd: int, plan: bool) -> str:
         f"Đầu ra bắt buộc: {'; '.join(outputs)}",
         'Đóng việc: <điền ai đánh dấu "Đã sửa?" và ai ghi dòng "**Kết quả:**">',
     ]
+    if dod_report.stamp_dir():
+        lines.insert(lines.index(next(l for l in lines if l.startswith("Còn mở:"))),
+                     f"Kiểm local: {dod_report.stamp_line()}")
     return "\n".join(lines) + "\n"
 
 

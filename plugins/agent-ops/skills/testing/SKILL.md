@@ -39,3 +39,9 @@ Hai chế độ (script/lệnh cụ thể: skill dự án):
 - Dev chạy lệnh test của dự án với tuỳ chọn ghi bằng chứng vào `management/tasks/<epic>/<task>/evidence/`: file `test-run.json` (`sha`, `dirty`, `mode`, `command`, `exit_code`, `passed`/`failed`/`skipped`, `duration_s`, `finished_at`, `log`).
 - Reviewer/qa **không chạy lại** unit/integration khi `sha` = HEAD của nhánh, `dirty=false`, `exit_code=0` và CI trên head SHA xanh. QA chỉ chạy E2E và kiểm AC chưa có test tự động.
 - Chạy lại khi SHA lệch, `dirty=true`, hoặc nghi flaky; ghi lý do vào báo cáo.
+
+### Dự án không có CI (`[merge] local_stamp_dir`)
+Script kiểm local của dự án thay CI và ghi **dấu** cho commit đạt. Phần này thay cho mọi chỗ nhắc "CI xanh" ở trên và trong file agent. Mục tiêu: mỗi commit code chỉ kiểm đầy đủ **một lần**.
+- **Dev:** ở subtask code cuối của task, và mỗi vòng sửa có đổi code, chạy script kiểm local một lần (foreground) trên commit code, trước `task_step.py … done`. Dấu ở commit đó là bằng chứng.
+- **Reviewer, qa:** **không chạy** script kiểm local hay cả bộ test khi có dấu ở commit code cuối và sau đó chỉ đổi thư mục quản lý. Xem bằng dòng `Kiểm local:` của brief hoặc `dod_report.py <task>`. Chạy lại khi không có dấu, code đổi sau dấu, hoặc nghi flaky; ghi lý do vào báo cáo. QA vẫn chạy E2E và kiểm AC chưa có test tự động.
+- **Phiên chính:** trước `ct`/`mp`, chạy script kiểm local để HEAD có dấu (script dự án nên dùng lại kết quả khi chỉ đổi thư mục quản lý).

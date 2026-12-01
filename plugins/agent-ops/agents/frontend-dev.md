@@ -24,7 +24,7 @@ Có `context.md` thì chạy `python3 "${CLAUDE_PLUGIN_ROOT}/tools/ctx_pack.py" 
 
 ## Test & kết thúc
 - Test đơn vị cho hook/logic, test component cho phần quan trọng, E2E cho luồng chính trong AC.
-- Lint, typecheck, test đạt (lệnh trong `CLAUDE.md`) trước khi `in_review`.
+- Lint, typecheck, test đạt (lệnh trong `CLAUDE.md`) trước khi `in_review`. Dự án không có CI: ở subtask code cuối và mỗi vòng sửa có đổi code, chạy script kiểm local một lần (skill `agent-ops:testing` § dự án không có CI).
 - Tự kiểm UI theo checklist mục D của skill `agent-ops:ui-ux-guidelines` (chụp màn hình 375px + 1280px so với đặc tả/prototype) trước khi `in_review`.
 - Chạy `task_step.py <subtask> done --note "…"`, rồi commit code cùng file task, kèm ID subtask (skill `agent-ops:commit`).
 

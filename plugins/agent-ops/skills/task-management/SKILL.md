@@ -14,7 +14,7 @@ Luật đầy đủ: `management/README.md`. Tóm tắt thao tác:
 3. Subtask: file `E<nn>-T<nn>-S<nn>-<slug>.md` cạnh `task.md` (copy `templates/subtask.md`) — hoặc chỉ là một dòng trong bảng Subtasks nếu thật sự nhỏ (≤ 30 phút).
 4. Task luồng: gán `flow: F<nn>` ở frontmatter và thêm/cập nhật dòng của luồng trong `management/flows.md`; slice của epic khác nằm trong task luồng tiêu thụ nó đầu tiên.
 5. Thêm dòng vào bảng task của `epic.md` rồi chạy `python3 "${CLAUDE_PLUGIN_ROOT}/tools/build_board.py"` (BOARD sinh tự động, không sửa tay; xem đầu file BOARD). Luật nhánh: mục Quy ước Git trong `CLAUDE.md` của dự án; tạo nhánh từ `origin/<base>` kèm `--no-track`.
-6. AC **dẫn mã nguồn** (D-xxx, mã yêu cầu, mục tài liệu), không diễn giải lại luật: câu diễn giải dễ lệch nguồn.
+6. AC **dẫn mã nguồn** (D-xxx, mã yêu cầu, mục tài liệu), không diễn giải lại luật: câu diễn giải dễ lệch nguồn. **Không đưa lệnh cửa merge vào AC** (script kiểm local đạt, CI xanh): đó là điều kiện trong DoD, không phải tiêu chí nghiệm thu; ghi vào AC làm mỗi vai chạy lại.
 7. Subtask thiết kế hợp đồng API đặt `selfcheck: api`, đặc tả màn đặt `selfcheck: ui`; "Điều kiện xong" ghi "bảng Tự kiểm đã điền đủ" (mẫu `${CLAUDE_PLUGIN_ROOT}/templates/design-selfcheck.md`).
 8. Chạy `python3 "${CLAUDE_PLUGIN_ROOT}/tools/check_task.py" <task> --stage review` trước khi giao review, và bỏ `--stage` trước khi đóng task; sửa hết dòng `lỗi:`, đọc từng dòng `cảnh báo:`.
 9. Đặt `plan: opus` cho subtask code có **một** trong các điểm: transaction hoặc ca đua; luồng nhiều tầng/nhiều trạng thái (nộp, lỗi, thử lại, rời trang); nguồn cần đọc > ~40K token; đụng auth/khoá/mã hoá. Subtask CRUD, khung hợp đồng, E2E theo mẫu có sẵn: để trống. Ghi lý do một dòng ở "Việc cần làm".

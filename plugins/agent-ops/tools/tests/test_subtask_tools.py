@@ -19,6 +19,7 @@ chk = importlib.import_module("check_task")
 pack = importlib.import_module("ctx_pack")
 step = importlib.import_module("task_step")
 dod = importlib.import_module("dod_report")
+brief = importlib.import_module("brief")
 stats = importlib.import_module("token_stats")
 
 
@@ -134,6 +135,24 @@ class Dod(unittest.TestCase):
         self.assertEqual(len(dod.unchecked("ok\nSafari **chưa kiểm**\n❌ AC2")), 2)
         self.assertTrue(dod.only_under(["management/a"], "management/"))
         self.assertFalse(dod.only_under(["management/a", "backend/b"], "management/"))
+
+
+class BriefStamp(unittest.TestCase):
+    def build(self, folder):
+        with tempfile.TemporaryDirectory() as tmp:
+            tdir = Path(tmp)
+            (tdir / "task.md").write_text("---\nstatus: in_progress\n---\n", encoding="utf-8")
+            (tdir / "E09-T01-S02-x.md").write_text(sub(), encoding="utf-8")
+            with mock.patch.object(brief.ct, "find_task", return_value=tdir / "task.md"), \
+                    mock.patch.object(brief.dod_report, "stamp_dir", return_value=folder), \
+                    mock.patch.object(brief.dod_report, "stamp_line", return_value="có dấu ở HEAD abc"):
+                return brief.build("E09-T01-S02", 1, False)
+
+    def test_local_stamp_project_gets_the_line(self):
+        self.assertIn("\nKiểm local: có dấu ở HEAD abc\nCòn mở:", self.build("local-check"))
+
+    def test_ci_project_does_not(self):
+        self.assertNotIn("Kiểm local:", self.build(""))
 
 
 class Session(unittest.TestCase):

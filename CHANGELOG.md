@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.1
+
+- Fix `close_task.py`: stripping the `git status --porcelain` output cut the first character of the first unstaged path, so a change inside the task folder was reported as outside it.
+- Projects without CI (`local_stamp_dir`): the developer runs the local check once per code commit; reviewer and QA rely on its stamp. `brief.py` prints a `Kiểm local:` line. Acceptance criteria do not repeat merge gates.
+
 ## 0.5.0
 
 - Tools: `brief.py` (brief skeleton), `task_section.py`, `prepare_close.py` (reviewed subtasks to `done`), `dr_apply.py` (record a provisional decision).

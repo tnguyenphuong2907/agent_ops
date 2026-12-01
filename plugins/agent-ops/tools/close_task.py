@@ -130,6 +130,11 @@ def mark_epic_row(text: str, tid: str, cell: str) -> tuple[str, list[str]]:
     return "\n".join(lines) + ("\n" if text.endswith("\n") else ""), statuses
 
 
+def porcelain_paths(status: str) -> list[str]:
+    """Paths of `git status --porcelain` output. Pass it unstripped: a line may start with a space."""
+    return [line[3:] for line in status.splitlines() if line]
+
+
 # ---------- main ----------
 
 def find_task(tid: str) -> Path:
@@ -211,7 +216,7 @@ def main(argv: list[str]) -> int:
         return 2
     if branch == base or tid not in branch:
         fails.append(f"nhánh hiện tại `{branch}` phải khác {base} và chứa {tid}")
-    dirty = [l[3:] for l in out("git", "status", "--porcelain", "--untracked-files=no").splitlines()]
+    dirty = porcelain_paths(sh("git", "status", "--porcelain", "--untracked-files=no").stdout)
     dirty = [p for p in dirty if not p.startswith(rel(tdir) + "/")]
     if dirty:
         fails.append("có thay đổi chưa commit ngoài thư mục task: " + ", ".join(dirty[:5]))
