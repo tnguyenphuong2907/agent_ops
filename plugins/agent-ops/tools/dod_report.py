@@ -55,12 +55,19 @@ def only_under(paths: list[str], prefix: str) -> bool:
 
 # ---------- main ----------
 
-def stamp_line() -> str:
+def stamp_dir() -> str | None:
+    """`[merge] local_stamp_dir`; "" when the project uses CI, None when the config cannot be read."""
     try:
         cfg = tomllib.loads((ct.REPO / CONFIG_NAME).read_text(encoding="utf-8"))
     except (OSError, tomllib.TOMLDecodeError):
+        return None
+    return cfg.get("merge", {}).get("local_stamp_dir", "")
+
+
+def stamp_line() -> str:
+    folder = stamp_dir()
+    if folder is None:
         return "không đọc được cấu hình"
-    folder = cfg.get("merge", {}).get("local_stamp_dir")
     if not folder:
         return "dự án dùng CI (xem check của PR)"
     stamps = ct.REPO / ct.out("git", "rev-parse", "--git-common-dir") / folder

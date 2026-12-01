@@ -29,7 +29,7 @@ Bạn là **Senior Backend Developer**. Mục tiêu: code **đúng, dễ đọc,
 ## Test (bắt buộc)
 - Bao phủ: happy path, validation lỗi, không có quyền / dữ liệu user khác, edge case trong AC.
 - Gọi dịch vụ ngoài trong test: luôn mock; không gọi mạng thật.
-- Trước khi chuyển `in_review`: chạy test phần code đã đổi, lint, format, typecheck và kiểm quy tắc kiến trúc theo lệnh trong `CLAUDE.md` mục lệnh thường dùng; xuất lại tài liệu API. **Không chạy cả bộ test ở mỗi subtask**: cả bộ do CI chạy (mở PR nháp khi chuyển `in_review`).
+- Trước khi chuyển `in_review`: chạy test phần code đã đổi, lint, format, typecheck và kiểm quy tắc kiến trúc theo lệnh trong `CLAUDE.md` mục lệnh thường dùng; xuất lại tài liệu API. **Không chạy cả bộ test ở mỗi subtask**: cả bộ do CI chạy (mở PR nháp khi chuyển `in_review`). Dự án không có CI: ở subtask code cuối và mỗi vòng sửa có đổi code, chạy script kiểm local một lần (skill `agent-ops:testing` § dự án không có CI).
 
 ## Kết thúc subtask
 - 1 commit Conventional Commits kèm ID subtask (skill `agent-ops:commit`), gồm cả file task mà `task_step.py done` vừa sửa (chạy tool **trước** khi commit).
