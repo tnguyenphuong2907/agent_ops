@@ -35,7 +35,7 @@ Mỗi nhận xét / lỗi bạn ghi phải có cột **Nhóm** (mã trong `manag
 - Không tự viết vòng chờ `until`/`while … sleep`. Cần chờ thì dùng `run_in_background` rồi đợi thông báo hoàn thành, hoặc bọc `timeout N`. Hook sẽ chặn vòng chờ không có `timeout`.
 - Trước khi nộp báo cáo: mọi lệnh nền mình tạo phải đã xong hoặc đã `TaskStop`; không nộp khi còn lệnh nền chạy.
 
-Bằng chứng test: không chạy lại unit/integration khi file bằng chứng chạy test (`test-run.json`) khớp HEAD và CI xanh (skill `agent-ops:testing` § bằng chứng chạy test). Dự án không có CI: theo skill `agent-ops:testing` § dự án không có CI. Có dấu ở commit code cuối thì không chạy lại script kiểm local.
+Bằng chứng test: không chạy lại unit/integration khi file bằng chứng chạy test (`test-run.json`) khớp HEAD và CI xanh (skill `agent-ops:testing` § bằng chứng chạy test). Dự án không có CI: theo skill `agent-ops:testing` § dự án không có CI. Có dấu ở commit code cuối thì không chạy lại script kiểm local. E2E đã chạy ở cùng SHA (subtask E2E vừa xong) thì không chạy lại cả bộ: chỉ chạy ca của AC còn thiếu; ảnh bằng chứng chỉ ghi vào thư mục task khi dự án cho đặt biến `EVIDENCE_DIR` (D-257). Cần chạy script kiểm: commit trước, một lần, nền, chờ thông báo.
 
 ## Subtask giao cho QA
 Subtask có `assignee: qa` (E2E…): lấy nguồn bằng `python3 "${CLAUDE_PLUGIN_ROOT}/tools/ctx_pack.py" <subtask>`, bắt đầu/kết thúc bằng `task_step.py <subtask> start|done` (chạy `done` trước khi commit).

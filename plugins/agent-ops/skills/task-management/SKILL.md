@@ -17,7 +17,7 @@ Luật đầy đủ: `management/README.md`. Tóm tắt thao tác:
 6. AC **dẫn mã nguồn** (D-xxx, mã yêu cầu, mục tài liệu), không diễn giải lại luật: câu diễn giải dễ lệch nguồn. **Không đưa lệnh cửa merge vào AC** (script kiểm local đạt, CI xanh): đó là điều kiện trong DoD, không phải tiêu chí nghiệm thu; ghi vào AC làm mỗi vai chạy lại.
 7. Subtask thiết kế hợp đồng API đặt `selfcheck: api`, đặc tả màn đặt `selfcheck: ui`; "Điều kiện xong" ghi "bảng Tự kiểm đã điền đủ" (mẫu `${CLAUDE_PLUGIN_ROOT}/templates/design-selfcheck.md`).
 8. Chạy `python3 "${CLAUDE_PLUGIN_ROOT}/tools/check_task.py" <task> --stage review` trước khi giao review, và bỏ `--stage` trước khi đóng task; sửa hết dòng `lỗi:`, đọc từng dòng `cảnh báo:`.
-9. Đặt `plan: opus` cho subtask code có **một** trong các điểm: transaction hoặc ca đua; luồng nhiều tầng/nhiều trạng thái (nộp, lỗi, thử lại, rời trang); nguồn cần đọc > ~40K token; đụng auth/khoá/mã hoá. Subtask CRUD, khung hợp đồng, E2E theo mẫu có sẵn: để trống. Ghi lý do một dòng ở "Việc cần làm". **Một kế hoạch opus cho mỗi task hoặc lớp**: viết đủ ở subtask đầu của nhóm, subtask còn lại ghi một dòng `Theo kế hoạch của <mã subtask>`.
+9. Đặt `plan: opus` cho subtask code có **một** trong các điểm: transaction hoặc ca đua; luồng nhiều tầng/nhiều trạng thái (nộp, lỗi, thử lại, rời trang); nguồn cần đọc > ~40K token; đụng auth/khoá/mã hoá. Subtask CRUD, khung hợp đồng, E2E theo mẫu có sẵn: để trống. Ghi lý do một dòng ở "Việc cần làm". **Một kế hoạch opus cho mỗi task hoặc lớp**: viết đủ ở subtask đầu của nhóm, subtask còn lại ghi một dòng `Theo kế hoạch của <mã subtask>`. Kế hoạch chia mục `### BE (S03–S05)` / `### FE (S06)` / `### E2E (S07)` + `### Chung` (D-257): mỗi bộ phận chỉ đọc mục của mình qua `ctx_pack.py <subtask>`; `check_task.py` báo lỗi nếu subtask `plan: opus` không có mục nào phủ.
 10. Task có hợp đồng API: architect viết hợp đồng ở `contract.md` cạnh `task.md` (mẫu `templates/contract.md`), mục 2 chỉ tóm tắt và trỏ tới; context pack trỏ đúng mục/dòng của `contract.md`. Task đã `done` không tách ngược.
 
 ## Chia nhỏ — câu hỏi kiểm tra
@@ -48,6 +48,8 @@ Không viết câu hỏi trực tiếp trong task. Tạo **phiếu DR** theo ski
 **Người rà soát và người sửa phải ghi vào file** (mục 4 Review của task, hoặc mục 7–8 của phiếu DR):
 - Mỗi phát hiện có **số** (`#n`), mức (Blocker/Major/Minor) và **trạng thái**: `mở` / `đã sửa` / `không sửa — lý do` / `để PO quyết`.
 - Lý do quan trọng (vì sao bỏ một hướng, vì sao chấp nhận rủi ro) viết ra file, không chỉ để trong báo cáo trả về.
+
+**Brief giao việc code/test (D-257):** nguồn chỉ qua `ctx_pack.py <subtask>`, cấm đọc thẳng file kế hoạch hay `task.md` cả file; agent E2E/QA chỉ nhận mục `### E2E` và AC, không nhận kế hoạch BE/FE. Thứ tự bắt buộc: **commit trước, rồi chạy script kiểm local một lần** với `run_in_background` và chờ thông báo (không poll, không `sleep`); cây bẩn thì script dừng ngay. Gộp nhiều sửa vào một lệnh; đọc nguồn theo đoạn (`sed -n a,bp`), không `cat` cả file.
 
 **Phiên chính viết brief cho agent sau** (mọi lượt giao trong task: làm → review → sửa → QA), ≤ 16 dòng, dựng khung bằng `python3 "${CLAUDE_PLUGIN_ROOT}/tools/brief.py" <subtask>`:
 1. Vòng thứ mấy, việc cần làm, và chỉ đọc mục nào (ví dụ "vòng 2: đọc mục 4 vòng 1, sửa #3, #5, #7").

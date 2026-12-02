@@ -47,6 +47,51 @@ class Plan(unittest.TestCase):
         self.assertEqual(chk.plan_errors("s", text), [])
 
 
+SECTIONED = ("### BE (S02–S03)\nbe plan\n\n### FE (S04)\nfe plan\n\n### E2E (S05)\ne2e plan\n\n"
+             "### Chung\nshared names")
+
+
+class PlanSections(unittest.TestCase):
+    def test_parse_and_filter(self):
+        secs = pack.plan_sections(SECTIONED)
+        self.assertEqual([h for h, _ in secs], ["BE (S02–S03)", "FE (S04)", "E2E (S05)", "Chung"])
+        self.assertEqual([h for h, _ in pack.plan_for(secs, "S04")], ["FE (S04)", "Chung"])
+        self.assertEqual([h for h, _ in pack.plan_for(secs, "S03")], ["BE (S02–S03)", "Chung"])
+        self.assertEqual(pack.plan_for(secs, "S09"), [])
+
+    def test_plain_plan_has_no_sections(self):
+        self.assertEqual(pack.plan_sections("1. handler.py\n2. tests"), [])
+
+    def test_section_covers_ignores_headings_without_range(self):
+        self.assertFalse(pack.section_covers("Chung", "S01"))
+        self.assertTrue(pack.section_covers("FE (S03-S05)", "S04"))
+
+    def test_check_accepts_covered_sibling_and_rejects_uncovered(self):
+        first = sub("opus", SECTIONED)
+        pointer = sub("opus", "Theo kế hoạch của S02")
+        self.assertEqual(chk.plan_errors("E09-T01-S04-fe.md", pointer, (first,)), [])
+        self.assertEqual(chk.plan_errors("E09-T01-S04-fe.md", sub("opus", ""), (first,)), [])
+        self.assertIn("không mục", chk.plan_errors("E09-T01-S09-x.md", pointer, (first,))[0])
+        self.assertIn("còn trống", chk.plan_errors("E09-T01-S09-x.md", sub("opus", ""))[0])
+
+    def test_plan_blocks_hide_other_departments(self):
+        with tempfile.TemporaryDirectory() as d:
+            tdir = Path(d)
+            (tdir / "E09-T01-S02-be.md").write_text(sub("opus", SECTIONED), encoding="utf-8")
+            fe = tdir / "E09-T01-S04-fe.md"
+            fe.write_text(sub("opus", "Theo kế hoạch của S02"), encoding="utf-8")
+            shown, blocks = pack.plan_blocks(tdir, "E09-T01-S04", fe)
+            text = "\n".join(blocks)
+            self.assertIn("fe plan", text)
+            self.assertIn("shared names", text)
+            self.assertNotIn("be plan", text)
+            self.assertNotIn("e2e plan", text)
+            be = tdir / "E09-T01-S02-be.md"
+            shown, blocks = pack.plan_blocks(tdir, "E09-T01-S02", be)
+            self.assertNotIn("fe plan", shown + "\n".join(blocks))
+            self.assertIn("be plan", "\n".join(blocks))
+
+
 class Pack(unittest.TestCase):
     def test_who(self):
         self.assertTrue(pack.for_subtask("S01–S03, S06", "S02"))
