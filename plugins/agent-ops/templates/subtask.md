@@ -21,7 +21,7 @@ commit:
 - [ ]
 
 ## Kế hoạch  ·  _người lập kế hoạch (opus)_
-> Chỉ khi frontmatter có `plan: opus`: viết **trước khi code**, ≤ 60 dòng, không viết code: file cần tạo/sửa và việc ở mỗi file, thứ tự làm, ca biên + cách xử lý, test cần có, đoạn nguồn người code cần mở (đường dẫn + dòng). Còn trống thì `task_step.py` và hook chặn. Kế hoạch dùng chung (D-256): ghi đủ ở subtask đầu của nhóm; subtask còn lại ghi một dòng `Theo kế hoạch của <mã subtask>`.
+> Chỉ khi frontmatter có `plan: opus`: viết **trước khi code**, ≤ 60 dòng, không viết code: file cần tạo/sửa và việc ở mỗi file, thứ tự làm, ca biên + cách xử lý, test cần có, đoạn nguồn người code cần mở (đường dẫn + dòng). Còn trống thì `task_step.py` và hook chặn. Kế hoạch dùng chung (D-256): ghi đủ ở subtask đầu của nhóm; subtask còn lại ghi một dòng `Theo kế hoạch của <mã subtask>`. Kế hoạch cấp task chia mục theo bộ phận (D-257): `### BE (S03–S05)`, `### FE (S06)`, `### E2E (S07)`, mỗi mục tự đủ (file, thứ tự, ca biên, test, đoạn nguồn cần mở), cộng một mục ngắn `### Chung` (tên API, khoá, mã lỗi); không chép `contract.md`, chỉ trỏ dòng. `ctx_pack.py <subtask>` chỉ in mục phủ subtask đó và `Chung`.
 
 ## Tiến trình  ·  _dev_
 > Bắt đầu/kết thúc bằng `task_step.py <subtask> start|done [--commit <sha>] [--note "..."]`: tool lấy giờ, đổi trạng thái, ghi Lịch sử và tính `actual_hours`.

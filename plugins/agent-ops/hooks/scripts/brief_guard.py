@@ -68,7 +68,8 @@ def problems(tool_input: dict, root: Path) -> list[str]:
             from _project import mgmt_dir
             import check_task
             for sub in mgmt_dir(root).glob(f"tasks/*/*/{first.group(0)}-*.md"):
-                if check_task.plan_errors(sub.name, sub.read_text(encoding="utf-8")):
+                others = tuple(f.read_text(encoding="utf-8") for f in sub.parent.glob("*-S*.md") if f != sub)
+                if check_task.plan_errors(sub.name, sub.read_text(encoding="utf-8"), others):
                     found.append(f"{first.group(0)} có `plan: opus` mà chưa có kế hoạch hợp lệ: spawn lượt "
                                  "`Chế độ: lập kế hoạch` (model opus) trước")
     return found

@@ -7,6 +7,9 @@ line numbers. Acceptance-criteria lines are narrowed to those on the subtask's "
 A row whose "Dòng/mục" says `chữ ký` prints the signatures of that .py/.ts file; subtasks with
 `selfcheck: api` get them for every code row without line numbers. Headings of the task's
 `contract.md` are listed with their line ranges.
+A task-level plan (D-257) is written as `### BE (S03–S05)`, `### FE (S06)`, `### E2E (S07)` and a short
+`### Chung` under "## Kế hoạch" of one subtask file: only the sections covering the subtask and
+`Chung` are printed, never the other departments' sections.
 Output is split into parts of at most PART_BYTES bytes (the tool-output limit). Standard library only.
 """
 from __future__ import annotations
@@ -153,6 +156,61 @@ def headings(text: str) -> list[str]:
     return out
 
 
+PLAN_RE = re.compile(r"(?ms)^## Kế hoạch[^\n]*\n(.*?)(?=^## |\Z)")
+POINTER = re.compile(r"[Tt]heo kế hoạch của\s+(?:E\d\d-T\d\d-)?(S\d\d)")
+
+
+def plan_body(text: str) -> str:
+    m = PLAN_RE.search(text)
+    return m.group(1) if m else ""
+
+
+def plan_sections(body: str) -> list[tuple[str, str]]:
+    """(heading, content) of each `### ` section of a plan body; empty for a plain plan."""
+    parts = re.split(r"(?m)^### (.*)$", body)
+    return [(parts[i].strip(), parts[i + 1].strip("\n")) for i in range(1, len(parts) - 1, 2)]
+
+
+def section_covers(heading: str, short: str) -> bool:
+    """`FE (S03–S05)` covers S04. `Chung` and headings without a subtask range cover nobody."""
+    return bool(re.search(r"S\d\d", heading)) and for_subtask(heading, short)
+
+
+def is_common(heading: str) -> bool:
+    return heading.lower().startswith("chung")
+
+
+def plan_for(sections: list[tuple[str, str]], short: str) -> list[tuple[str, str]]:
+    """The sections a subtask reads: those covering it, then the common one."""
+    mine = [x for x in sections if section_covers(x[0], short)]
+    return mine + [x for x in sections if is_common(x[0])] if mine else []
+
+
+def plan_blocks(tdir: Path, sub_id: str, own: Path) -> tuple[str, list[str]]:
+    """(own text with a sectioned plan hidden, plan blocks to print) for one subtask."""
+    short = sub_id.split("-")[-1]
+    own_text = own.read_text(encoding="utf-8")
+    blocks, hide = [], False
+    body = plan_body(own_text)
+    for f in sorted(tdir.glob(f"{sub_id.rsplit('-', 1)[0]}-S*.md")):
+        text = own_text if f == own else f.read_text(encoding="utf-8")
+        secs = plan_sections(plan_body(text))
+        if f == own and secs:
+            hide = True
+        picked = plan_for(secs, short)
+        if picked:
+            title = f"=== Kế hoạch ({f.name}): chỉ mục của {short} và Chung"
+            blocks.append(title + "\n" + "\n\n".join(f"### {h}\n{c}" for h, c in picked) + "\n")
+    if not blocks:
+        ptr = POINTER.search(body)
+        src = next(iter(sorted(tdir.glob(f"*-{ptr.group(1)}-*.md"))), None) if ptr else None
+        if src and src != own:
+            blocks.append(f"=== Kế hoạch ({src.name})\n{plan_body(src.read_text(encoding='utf-8')).strip()}\n")
+    if hide:
+        own_text = PLAN_RE.sub(lambda m: m.group(0).split("\n", 1)[0] + "\n(các mục kế hoạch theo bộ phận: xem khối Kế hoạch bên dưới)\n\n", own_text, count=1)
+    return own_text, blocks
+
+
 # ---------- main ----------
 
 def build(sub_id: str) -> list[str]:
@@ -164,7 +222,8 @@ def build(sub_id: str) -> list[str]:
     if len(subs) != 1:
         raise SystemExit(f"Dừng: tìm thấy {len(subs)} file cho {sub_id}.")
     sub_text = subs[0].read_text(encoding="utf-8")
-    blocks = [f"=== {subs[0].relative_to(ct.REPO)}\n{sub_text}\n"]
+    shown, plans = plan_blocks(tdir, sub_id, subs[0])
+    blocks = [f"=== {subs[0].relative_to(ct.REPO)}\n{shown}\n"] + plans
     ctx = tdir / "context.md"
     if not ctx.is_file():
         return blocks + ["(task chưa có context.md: tự mở nguồn theo mục)\n"]

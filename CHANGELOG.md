@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.1
+
+- study-english D-257: a task-level plan may be split into `### BE (S03–S05)`, `### FE (S06)`, `### E2E (S07)` and `### Chung`. `ctx_pack.py` prints only the sections covering the subtask plus `Chung`; `check_task.py` and `brief_guard.py` accept a department section as the plan of the subtasks it covers and fail when none covers a `plan: opus` subtask.
+- A chain of subtasks goes to one agent only when they edit the same files; context ~120K means commit and return (amends 0.6.0).
+- Developers commit first, then run the local check once in the background; QA reuses the stamp and does not rerun E2E at the same SHA.
+
 ## 0.6.0
 
 - Fewer, larger subtasks (study-english D-256): subtask ceiling is now ≤ 25 files, 1 commit, one agent run (the 6-hour ceiling is gone); `estimate_hours` is agent time; flow tasks ≤ 4 subtasks, split by layer (BE / FE / E2E).

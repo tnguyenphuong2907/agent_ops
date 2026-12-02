@@ -2,7 +2,8 @@
 
 Usage: python3 "${CLAUDE_PLUGIN_ROOT}/tools/check_task.py" TASK-ID [--stage review|close] [--base REF]
   review: design self-check tables (templates/design-selfcheck.md) of subtasks with `selfcheck:` are filled,
-          and subtasks with `plan: opus` have their "## Kế hoạch" section.
+          and subtasks with `plan: opus` have their "## Kế hoạch" section, or a `### <bộ phận> (S03–S05)`
+          section of a sibling's task-level plan that covers them (D-257).
   close (default): also every review finding has "Đã sửa?" filled and the result lines are there.
 Errors exit 1. Warnings (stale AC ranges, leftover "waiting for" wording) only print.
 Broken anchors are covered by build_inbox --check. Standard library only.
@@ -16,6 +17,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import close_task as ct  # noqa: E402
+import ctx_pack as cp  # noqa: E402
 
 REQUIRED = {"api": [f"H{i}" for i in range(1, 8)], "ui": [f"M{i}" for i in range(1, 7)]}
 ROLES = "PO|pm|architect|product-analyst|ui-designer|code-reviewer|db-reviewer|db-designer|idea-reviewer|qa"
@@ -56,8 +58,12 @@ def selfcheck_errors(name: str, text: str) -> list[str]:
     return errors
 
 
-def plan_errors(name: str, text: str) -> list[str]:
-    """A subtask marked `plan: opus` needs a written plan before anyone codes it."""
+def plan_errors(name: str, text: str, siblings: tuple[str, ...] = ()) -> list[str]:
+    """A subtask marked `plan: opus` needs a written plan before anyone codes it.
+
+    `siblings` are the other subtask files of the task: a department section of their plan
+    (`### FE (S03–S05)`) covering this subtask counts as its plan (D-257).
+    """
     kind = ct.frontmatter(text).get("plan", "")
     if not kind:
         return []
@@ -65,7 +71,11 @@ def plan_errors(name: str, text: str) -> list[str]:
         return [f"{name}: `plan` lạ: {kind} (dùng opus hoặc để trống)"]
     m = re.search(r"(?ms)^## Kế hoạch[^\n]*\n(.*?)(?=^## |\Z)", ct.COMMENT.sub("", text))
     body = [l.strip() for l in (m.group(1) if m else "").splitlines() if not l.lstrip().startswith(">")]
-    if all(l in BLANK for l in body):
+    short = re.search(r"-(S\d\d)\b", name)
+    sectioned = [secs for t in (text, *siblings) if (secs := cp.plan_sections(cp.plan_body(ct.COMMENT.sub("", t))))]
+    if sectioned and short and not any(cp.plan_for(secs, short.group(1)) for secs in sectioned):
+        return [f"{name}: kế hoạch chia theo bộ phận nhưng không mục `### … ({short.group(1)})` nào phủ subtask này"]
+    if all(l in BLANK for l in body) and not (sectioned and short):
         return [f"{name}: `plan: opus` nhưng mục Kế hoạch còn trống"]
     return []
 
@@ -131,9 +141,11 @@ def added_lines(diff: str) -> list[tuple[str, int, str]]:
 def gate_errors(tdir: Path, tid: str, stage: str) -> list[str]:
     """Self-check tables, plus review findings at close. close_task.py runs this before closing."""
     errors = []
-    for sub in sorted(tdir.glob(f"{tid}-S*.md")):
-        text = sub.read_text(encoding="utf-8")
-        errors += selfcheck_errors(sub.name, text) + plan_errors(sub.name, text)
+    files = sorted(tdir.glob(f"{tid}-S*.md"))
+    texts = {f: f.read_text(encoding="utf-8") for f in files}
+    for sub, text in texts.items():
+        others = tuple(t for f, t in texts.items() if f != sub)
+        errors += selfcheck_errors(sub.name, text) + plan_errors(sub.name, text, others)
     if stage == "close":
         errors += unclosed_findings(ct.section((tdir / "task.md").read_text(encoding="utf-8"), 4))
     return errors

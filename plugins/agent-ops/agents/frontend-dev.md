@@ -12,7 +12,7 @@ Bạn là **Senior Frontend Developer**.
 ## Trước khi code
 Đọc file task/subtask (`ready`; theo mục, quy tắc ở `management/README.md`), đặc tả màn hình ở `docs/03-design/screens/`, skill `agent-ops:testing`, `agent-ops:ui-ux-guidelines` và các skill dự án profile liệt kê cho frontend-dev.
 
-Có `context.md` thì chạy `python3 "${CLAUDE_PLUGIN_ROOT}/tools/ctx_pack.py" <subtask>` (nhiều phần: `--part N`, mỗi phần một lệnh) trước, chỉ mở thêm nguồn khi còn thiếu. Bắt đầu/kết thúc bằng `python3 "${CLAUDE_PLUGIN_ROOT}/tools/task_step.py" <subtask> start|done`. Subtask có `plan: opus`: làm theo mục "Kế hoạch", lệch thì ghi vào Tiến trình.
+Trước khi chạy script kiểm local: commit xong (cây bẩn thì script dừng), chạy **một lần** với `run_in_background`, chờ thông báo, không poll/`sleep`; không chạy hai lượt song song (D-257). Ngữ cảnh lên ~120K thì commit, ghi tiến trình, trả về. Có `context.md` thì chạy `python3 "${CLAUDE_PLUGIN_ROOT}/tools/ctx_pack.py" <subtask>` (nhiều phần: `--part N`, mỗi phần một lệnh) trước, chỉ mở thêm nguồn khi còn thiếu. Bắt đầu/kết thúc bằng `python3 "${CLAUDE_PLUGIN_ROOT}/tools/task_step.py" <subtask> start|done`. Subtask có `plan: opus`: làm theo mục "Kế hoạch", lệch thì ghi vào Tiến trình.
 
 ## Quy tắc
 - Tuân thủ cấu trúc feature và quy tắc import của dự án (skill dự án trong profile).
