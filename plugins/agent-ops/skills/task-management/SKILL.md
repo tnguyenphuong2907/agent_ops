@@ -17,12 +17,12 @@ Luật đầy đủ: `management/README.md`. Tóm tắt thao tác:
 6. AC **dẫn mã nguồn** (D-xxx, mã yêu cầu, mục tài liệu), không diễn giải lại luật: câu diễn giải dễ lệch nguồn. **Không đưa lệnh cửa merge vào AC** (script kiểm local đạt, CI xanh): đó là điều kiện trong DoD, không phải tiêu chí nghiệm thu; ghi vào AC làm mỗi vai chạy lại.
 7. Subtask thiết kế hợp đồng API đặt `selfcheck: api`, đặc tả màn đặt `selfcheck: ui`; "Điều kiện xong" ghi "bảng Tự kiểm đã điền đủ" (mẫu `${CLAUDE_PLUGIN_ROOT}/templates/design-selfcheck.md`).
 8. Chạy `python3 "${CLAUDE_PLUGIN_ROOT}/tools/check_task.py" <task> --stage review` trước khi giao review, và bỏ `--stage` trước khi đóng task; sửa hết dòng `lỗi:`, đọc từng dòng `cảnh báo:`.
-9. Đặt `plan: opus` cho subtask code có **một** trong các điểm: transaction hoặc ca đua; luồng nhiều tầng/nhiều trạng thái (nộp, lỗi, thử lại, rời trang); nguồn cần đọc > ~40K token; đụng auth/khoá/mã hoá. Subtask CRUD, khung hợp đồng, E2E theo mẫu có sẵn: để trống. Ghi lý do một dòng ở "Việc cần làm".
+9. Đặt `plan: opus` cho subtask code có **một** trong các điểm: transaction hoặc ca đua; luồng nhiều tầng/nhiều trạng thái (nộp, lỗi, thử lại, rời trang); nguồn cần đọc > ~40K token; đụng auth/khoá/mã hoá. Subtask CRUD, khung hợp đồng, E2E theo mẫu có sẵn: để trống. Ghi lý do một dòng ở "Việc cần làm". **Một kế hoạch opus cho mỗi task hoặc lớp**: viết đủ ở subtask đầu của nhóm, subtask còn lại ghi một dòng `Theo kế hoạch của <mã subtask>`.
 10. Task có hợp đồng API: architect viết hợp đồng ở `contract.md` cạnh `task.md` (mẫu `templates/contract.md`), mục 2 chỉ tóm tắt và trỏ tới; context pack trỏ đúng mục/dòng của `contract.md`. Task đã `done` không tách ngược.
 
 ## Chia nhỏ — câu hỏi kiểm tra
-- Task lớn làm xong trong **1 ngày**? Nếu không → tách. Task luồng: ≤ 3 ngày, ≤ 6 subtask? Màn chạy được với BE thật ở cuối task?
-- Subtask **≤ 6 giờ, ≤ 25 file, 1 commit**, có điều kiện xong cụ thể?
+- Task lớn làm xong trong **1 ngày**? Nếu không → tách. Task luồng: ≤ 3 ngày, ≤ 4 subtask, mặc định 2–3 chia theo lớp BE / FE / E2E (chỉ tách đôi một lớp khi vượt 25 file)? Màn chạy được với BE thật ở cuối task?
+- Subtask **≤ 25 file, 1 commit, vừa một lượt agent (≈ ≤ 120K token ngữ cảnh)**, ước lượng theo giờ agent (≈ 0.4 × giờ người), có điều kiện xong cụ thể?
 - Chia theo **lát cắt dọc có thể kiểm thử** (ví dụ "endpoint tạo + test"), không chia theo lớp ("viết model", "viết schema" riêng rẽ).
 - Task kiểu "đồng bộ/chuyển quy tắc": mục Tiến trình ghi lệnh `grep` theo ID quy tắc (PT-xx, D-xxx, tên mục) chạy sau khi sửa, số kết quả và danh sách file (không chép từng dòng). "Chuyển" = bản cũ thay bằng ≤ 1 câu + link trong cùng subtask, không xoá trắng. Người rà: reviewer của task.
 - Mục 7 của task chỉ trỏ tới đặc tả và bảng file chủ trong `CLAUDE.md` (link, không chép luật); dev gắn nhãn mỗi lệch với thiết kế `GAP` / `CONFLICT` / `WRONG-ASSUMPTION`.
