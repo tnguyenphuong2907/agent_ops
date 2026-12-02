@@ -5,7 +5,7 @@ title: "<Tên subtask>"
 status: backlog
 layer:                    # be | fe | e2e | doc
 assignee:
-estimate_hours:           # ≤ 6
+estimate_hours:           # giờ agent (≈ 0.4 × giờ người, D-256)
 actual_hours:
 selfcheck:                # CHỈ subtask thiết kế: api | ui (mẫu design-selfcheck.md); subtask code để trống
 plan:                     # opus | trống (subtask khó: opus lập kế hoạch trước khi code)
@@ -21,7 +21,7 @@ commit:
 - [ ]
 
 ## Kế hoạch  ·  _người lập kế hoạch (opus)_
-> Chỉ khi frontmatter có `plan: opus`: viết **trước khi code**, ≤ 60 dòng, không viết code: file cần tạo/sửa và việc ở mỗi file, thứ tự làm, ca biên + cách xử lý, test cần có, đoạn nguồn người code cần mở (đường dẫn + dòng). Còn trống thì `task_step.py` và hook chặn.
+> Chỉ khi frontmatter có `plan: opus`: viết **trước khi code**, ≤ 60 dòng, không viết code: file cần tạo/sửa và việc ở mỗi file, thứ tự làm, ca biên + cách xử lý, test cần có, đoạn nguồn người code cần mở (đường dẫn + dòng). Còn trống thì `task_step.py` và hook chặn. Kế hoạch dùng chung (D-256): ghi đủ ở subtask đầu của nhóm; subtask còn lại ghi một dòng `Theo kế hoạch của <mã subtask>`.
 
 ## Tiến trình  ·  _dev_
 > Bắt đầu/kết thúc bằng `task_step.py <subtask> start|done [--commit <sha>] [--note "..."]`: tool lấy giờ, đổi trạng thái, ghi Lịch sử và tính `actual_hours`.

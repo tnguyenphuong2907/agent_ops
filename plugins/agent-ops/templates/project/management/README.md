@@ -22,7 +22,7 @@ management/
 │     └─ E01-T01-repo-skeleton/          ← Task lớn (1 ngày)
 │        ├─ task.md
 │        ├─ log.md                     ← mục 7 Trao đổi + mục 8 Lịch sử
-│        ├─ E01-T01-S01-backend-skeleton.md   ← Subtask (≤ 6 giờ)
+│        ├─ E01-T01-S01-backend-skeleton.md   ← Subtask (≤ 25 file, 1 commit)
 │        ├─ E01-T01-S02-frontend-skeleton.md
 │        └─ evidence/                    ← ảnh chụp, log test, báo cáo QA
 ├─ daily/
@@ -41,7 +41,7 @@ management/
 | Epic | `E<2 số>` | `E02` | Một nhóm tính năng, 1–4 tuần |
 | Luồng | `F<2 số>` | `F01` | Một hành trình người dùng chạy được đầu-cuối: giao diện + backend + E2E |
 | Task | `E<nn>-T<nn>` | `E02-T03` | **Hoàn thành trong 1 ngày**; **task luồng** (có `flow:`, gồm BE + FE + E2E) ≤ 3 ngày, ≤ 6 subtask |
-| Subtask | `E<nn>-T<nn>-S<nn>` | `E02-T03-S02` | **≤ 6 giờ, ≤ 25 file, 1 commit** |
+| Subtask | `E<nn>-T<nn>-S<nn>` | `E02-T03-S02` | **≤ 25 file, 1 commit, vừa một lượt agent** |
 | Bug | `BUG-<3 số>` | `BUG-007` | Gắn vào task liên quan |
 | Change Request | `CR-<3 số>` | `CR-002` | Thay đổi phạm vi |
 | Phiếu quyết định | `DR-<3 số>` | `DR-012` | Một câu hỏi cần quyết |
@@ -87,7 +87,7 @@ Mục 7 và 8 nằm ở `log.md` cạnh `task.md` (mẫu `log.md` của plugin).
 - [ ] Có thiết kế kỹ thuật nếu cần (hợp đồng API, thay đổi DB, màn hình).
 - [ ] Mọi phụ thuộc đã `done`.
 - [ ] Không còn câu hỏi mở ở mục "Cần quyết định".
-- [ ] Đã chia subtask, mỗi subtask ≤ 6 giờ.
+- [ ] Đã chia subtask, mỗi subtask ≤ 25 file, 1 commit, vừa một lượt agent.
 - [ ] Có ước lượng.
 
 ## 6. Definition of Done

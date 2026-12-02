@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.0
+
+- Fewer, larger subtasks (study-english D-256): subtask ceiling is now ≤ 25 files, 1 commit, one agent run (the 6-hour ceiling is gone); `estimate_hours` is agent time; flow tasks ≤ 4 subtasks, split by layer (BE / FE / E2E).
+- One opus plan per task or layer (later subtasks point to it), one agent codes several subtasks in a row, review and QA at task level. No tool change: `check_task.py` already accepts a one-line pointer as the plan.
+
 ## 0.5.1
 
 - Fix `close_task.py`: stripping the `git status --porcelain` output cut the first character of the first unstaged path, so a change inside the task folder was reported as outside it.

@@ -4,7 +4,7 @@ epic: E00
 title: "<Tên task>"
 type: feature            # feature | bug | chore | doc | design | db | test
 lane:                    # L1 | L2 | L3 (xem `<mgmt>/README.md`, quy tắc làn)
-flow:                    # F<nn> nếu là task luồng (≤ 3 ngày, ≤ 6 subtask, có BE + FE + E2E); trống nếu không
+flow:                    # F<nn> nếu là task luồng (≤ 3 ngày, ≤ 4 subtask, có BE + FE + E2E); trống nếu không
 status: backlog          # backlog | ready | in_progress | in_review | in_qa | done | blocked
 priority: P1
 assignee:                # <agent hoặc người làm>
