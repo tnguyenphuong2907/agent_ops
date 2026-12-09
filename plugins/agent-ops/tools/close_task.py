@@ -192,6 +192,30 @@ def ensure_stamp(repo: Path, stamp_dir: str, check_cmd: str | None, sha: str) ->
     return f"`{check_cmd}` không ghi dấu kiểm cho {sha[:8]} (exit {run.returncode}): sửa lỗi, chạy lại lệnh đó"
 
 
+def plan_close(writes: dict[Path, str], task_md: Path, text: str, tdir: Path, tid: str, today: str, old: str,
+               verdict: str, epic_md: Path) -> bool:
+    """Fill `writes` with every file's closed content, touching no file; return whether the epic is all done."""
+    text = set_field(text, "status", "done")
+    log_md = tdir / "log.md"
+    row = f"| {today} | close-task | {old} → done: {verdict} |"
+    if log_md.exists():
+        writes[log_md] = add_history_row(log_md.read_text(encoding="utf-8"), row)
+    else:
+        text = add_history_row(text, row)
+    writes[task_md] = text
+
+    for sub in sorted(tdir.glob(f"{tid}-S*.md")):
+        st = sub.read_text(encoding="utf-8")
+        if frontmatter(st).get("status") not in (None, "done"):
+            writes[sub] = set_field(st, "status", "done")
+
+    etext, statuses = mark_epic_row(epic_md.read_text(encoding="utf-8"), tid, f"**done** {today} ({verdict})")
+    epic_all_done = all(re.sub(r"[*`]", "", s).split()[0] == "done" for s in statuses if s)
+    writes[epic_md] = add_history_row(etext, f"| {today} | close-task | {tid} `done` ({verdict}). Epic không đổi trạng thái |")
+
+    return epic_all_done
+
+
 def open_pr(base: str, branch: str, title: str, body: str) -> tuple[str, str]:
     """(PR number, note). Creates the PR when the branch has none; marks a draft ready."""
     view = sh("gh", "pr", "view", branch, "--json", "number,isDraft,state", check=False)
@@ -259,6 +283,11 @@ def main(argv: list[str]) -> int:
         fails.append("mục 6 còn phiếu open: " + ", ".join(drs))
     import check_task  # late import: check_task builds on the helpers of this module
     fails += check_task.gate_errors(tdir, tid, "close")
+    epic_md = tdir.parent / "epic.md"
+    try:
+        mark_epic_row(epic_md.read_text(encoding="utf-8"), tid, "")
+    except (OSError, ValueError) as e:
+        fails.append(f"epic.md: {e}" if isinstance(e, ValueError) else f"không đọc được {rel(epic_md)}: {e}")
     if fails:
         print(f"Không đóng {tid} (chưa sửa gì):")
         print("\n".join(f"- {f}" for f in fails))
@@ -269,29 +298,18 @@ def main(argv: list[str]) -> int:
     verdict = "review Approved, QA Passed" if has_qa else "review Approved, không có QA"
     changed: list[Path] = []
 
-    text = set_field(text, "status", "done")
+    # Compute every edit in memory first; write only once all of them succeeded (no half-closed task).
+    writes: dict[Path, str] = {}
+    try:
+        epic_all_done = plan_close(writes, task_md, text, tdir, tid, today, old, verdict, epic_md)
+    except ValueError as e:
+        print(f"Không đóng {tid} (chưa sửa gì): {e}")
+        return 1
     log_md = tdir / "log.md"
-    row = f"| {today} | close-task | {old} → done: {verdict} |"
-    if log_md.exists():
-        log_md.write_text(add_history_row(log_md.read_text(encoding="utf-8"), row), encoding="utf-8")
-        changed.append(log_md)
-    else:
-        text = add_history_row(text, row)
-    task_md.write_text(text, encoding="utf-8")
-    changed.append(task_md)
 
-    for sub in sorted(tdir.glob(f"{tid}-S*.md")):
-        st = sub.read_text(encoding="utf-8")
-        if frontmatter(st).get("status") not in (None, "done"):
-            sub.write_text(set_field(st, "status", "done"), encoding="utf-8")
-            changed.append(sub)
-
-    epic_md = tdir.parent / "epic.md"
-    etext, statuses = mark_epic_row(epic_md.read_text(encoding="utf-8"), tid, f"**done** {today} ({verdict})")
-    epic_all_done = all(re.sub(r"[*`]", "", s).split()[0] == "done" for s in statuses if s)
-    etext = add_history_row(etext, f"| {today} | close-task | {tid} `done` ({verdict}). Epic không đổi trạng thái |")
-    epic_md.write_text(etext, encoding="utf-8")
-    changed.append(epic_md)
+    for path, content in writes.items():
+        path.write_text(content, encoding="utf-8")
+        changed.append(path)
 
     sh("python3", str(TOOLS / "build_board.py"))
     chk = sh("python3", str(TOOLS / "build_inbox.py"), "--check", check=False)

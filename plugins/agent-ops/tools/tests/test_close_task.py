@@ -94,3 +94,42 @@ class Helpers(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PlanClose(unittest.TestCase):
+    """plan_close computes every edit without touching a file (a failure must not leave a half-closed task)."""
+
+    def _setup(self, tmp, epic):
+        import os
+        tdir = Path(tmp, "E09", "E09-T01-x")
+        os.makedirs(tdir)
+        (tdir / "task.md").write_text(TASK, encoding="utf-8")
+        (tdir / "E09-T01-S02.md").write_text("---\nid: E09-T01-S02\nstatus: in_review\n---\n", encoding="utf-8")
+        (tdir.parent / "epic.md").write_text(epic, encoding="utf-8")
+        return tdir
+
+    def _plan(self, tdir):
+        writes = {}
+        done = ct.plan_close(writes, tdir / "task.md", TASK, tdir, "E09-T01", "2026-12-09", "in_qa",
+                             "review Approved, QA Passed", tdir.parent / "epic.md")
+        return writes, done
+
+    def test_missing_epic_row_raises_and_writes_nothing(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            tdir = self._setup(tmp, EPIC.replace("| E09-T01 | A | in_qa | | |\n", ""))
+            with self.assertRaises(ValueError):
+                self._plan(tdir)
+            self.assertEqual((tdir / "task.md").read_text(encoding="utf-8"), TASK)
+            self.assertIn("status: in_review", (tdir / "E09-T01-S02.md").read_text(encoding="utf-8"))
+
+    def test_plan_has_all_files_and_touches_none(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            tdir = self._setup(tmp, EPIC)
+            writes, done = self._plan(tdir)
+            self.assertEqual({p.name for p in writes}, {"task.md", "E09-T01-S02.md", "epic.md"})
+            self.assertIn("status: done", writes[tdir / "task.md"])
+            self.assertIn("**done** 2026-12-09", writes[tdir.parent / "epic.md"])
+            self.assertTrue(done)
+            self.assertEqual((tdir / "task.md").read_text(encoding="utf-8"), TASK)
