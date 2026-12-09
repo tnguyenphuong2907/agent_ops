@@ -6,6 +6,7 @@ Usage: python3 management/tools/build_board.py            # rewrite BOARD.md
 
 Everything outside the PM block (between PM_BEGIN and PM_END) is generated: do not edit it by hand.
 The PM block of the existing BOARD.md is carried over unchanged. Stdlib only.
+A "Theo luồng" table is added when <mgmt>/flows.md has F rows; --check also reports tasks whose flow is not listed there.
 """
 from __future__ import annotations
 
@@ -26,6 +27,10 @@ PENDING_STATUSES = ("open", "provisional")
 STATUS_ORDER = ("in_progress", "in_review", "in_qa", "ready", "blocked", "backlog", "done")
 COLUMNS = ("ID", "Tiêu đề", "Epic", "Người làm", "Ưu tiên", "Ngày dự kiến")
 EMPTY = "—"
+FLOW_LAYERS = ("doc", "be", "fe", "e2e")  # doc = the "Thiết kế" column
+WARN_LAYERS = ("be", "fe", "e2e")
+FLOW_ROW_RE = re.compile(r"^\|\s*[*`]*(F\d+)[*`]*\s*\|")
+FLOW_COLUMNS = ("Luồng", "Tên", "Thiết kế", "BE", "FE", "E2E", "Trạng thái")
 FRONTMATTER_RE = re.compile(r"^---\r?\n(.*?)\r?\n---\r?\n", re.S)
 
 
@@ -109,6 +114,86 @@ def epic_section(epics: list[dict[str, str]], tasks: list[dict[str, str]]) -> li
     return lines
 
 
+def norm(value: str) -> str:
+    return (value or "").replace("*", "").replace("`", "").strip().lower()
+
+
+def load_flows(root: Path) -> list[tuple[str, str]]:
+    """(id, name) of each F row in <mgmt>/flows.md, file order, first row wins on duplicate ids."""
+    path = root / mgmt_rel(root) / "flows.md"
+    if not path.exists():
+        return []
+    flows: list[tuple[str, str]] = []
+    for line in path.read_text(encoding="utf-8").splitlines():
+        m = FLOW_ROW_RE.match(line)
+        if not m or any(m.group(1) == f for f, _ in flows):
+            continue
+        cells = re.split(r"(?<!\\)\|", line)
+        name = cells[2].split(",", 1)[0].strip().replace("\\|", "|") if len(cells) > 2 else ""
+        flows.append((m.group(1), name))
+    return flows
+
+
+def task_flow(task: dict[str, str]) -> str:
+    return norm(task.get("flow", "")).upper()
+
+
+def load_subtasks(root: Path, task: dict[str, str]) -> list[dict[str, str]]:
+    folder = (root / mgmt_rel(root) / task["_rel"]).parent
+    return [read_frontmatter(p) for p in sorted(folder.glob(f"{task['id']}-S*.md"))]
+
+
+def layer_counts(subs: list[dict[str, str]]) -> dict[str, tuple[int, int]]:
+    counts = {}
+    for layer in FLOW_LAYERS:
+        mine = [s for s in subs if norm(s.get("layer", "")) == layer]
+        counts[layer] = (sum(1 for s in mine if norm(s.get("status", "")) == "done"), len(mine))
+    return counts
+
+
+def flow_status(statuses: list[str]) -> str:
+    if not statuses:
+        return EMPTY
+    if "blocked" in statuses:
+        return "blocked"
+    if any(s in ("in_progress", "in_review", "in_qa") for s in statuses):
+        return "in_progress"
+    if all(s == "done" for s in statuses):
+        return "done"
+    return "ready" if "ready" in statuses else "backlog"
+
+
+def needs_warning(statuses: list[str], counts: dict[str, tuple[int, int]]) -> bool:
+    """A task is in_progress, one BE/FE/E2E layer is fully done and another layer has not started."""
+    if "in_progress" not in statuses:
+        return False
+    finished = [l for l in WARN_LAYERS if 0 < counts[l][0] == counts[l][1]]
+    return any(counts[l][1] > 0 and counts[l][0] == 0 for l in FLOW_LAYERS if l not in finished) if finished else False
+
+
+def flow_section(flows: list[tuple[str, str]], tasks: list[dict[str, str]], root: Path) -> list[str]:
+    lines = ["## Theo luồng", "", "| " + " | ".join(FLOW_COLUMNS) + " |", "|" + "---|" * len(FLOW_COLUMNS)]
+    for fid, name in flows:
+        mine = [t for t in tasks if task_flow(t) == fid]
+        total = {l: (0, 0) for l in FLOW_LAYERS}
+        for t in mine:
+            for l, (d, n) in layer_counts(load_subtasks(root, t)).items():
+                total[l] = (total[l][0] + d, total[l][1] + n)
+        statuses = [norm(t.get("status", "")) for t in mine]
+        status = flow_status(statuses) + (" ⚠️" if needs_warning(statuses, total) else "")
+        cells = [f"{d}/{n}" if n else EMPTY for d, n in (total[l] for l in FLOW_LAYERS)]
+        lines.append(f"| {fid} | {cell(name)} | " + " | ".join(cells) + f" | {status} |")
+    return lines
+
+
+def flow_errors(root: Path) -> list[str]:
+    known = {f for f, _ in load_flows(root)}
+    if not known:
+        return []
+    return [f"task {t['id']} có flow {task_flow(t)} không có trong flows.md" for t in load_tasks(root)
+            if task_flow(t) and task_flow(t) not in known]
+
+
 def pending_section(drs: list[dict[str, str]]) -> list[str]:
     lines = ["## ⚠️ Đang chờ Product Owner", ""]
     if not drs:
@@ -136,12 +221,14 @@ def status_sections(tasks: list[dict[str, str]]) -> list[str]:
 
 def generate(root: Path, pm_block: str) -> str:
     tasks = load_tasks(root)
+    flows = load_flows(root)
     out = [
         "# Bảng công việc",
         "",
         f"> **Sinh tự động** bằng `build_board.py` (plugin agent-ops) từ frontmatter `task.md`, `epic.md` và phiếu DR "
         f"trong `{mgmt_rel(root)}/`. Không sửa tay, trừ khối ghi chú của PM giữa `{PM_BEGIN}` và `{PM_END}` (được giữ nguyên khi sinh lại).",
         "",
+        *([*flow_section(flows, tasks, root), ""] if flows else []),
         *epic_section(load_epics(root), tasks),
         "",
         *pending_section(load_pending_drs(root)),
@@ -185,11 +272,13 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--check", action="store_true", help="do not write; rc 1 if BOARD.md is out of date")
     args = parser.parse_args(argv)
     if args.check:
-        msg = board_mismatch(ROOT)
-        print(msg or "BOARD.md khớp bản sinh")
-        return 1 if msg else 0
+        problems = [m for m in [board_mismatch(ROOT), *flow_errors(ROOT)] if m]
+        print("\n".join(problems) or "BOARD.md khớp bản sinh")
+        return 1 if problems else 0
     board_path(ROOT).write_text(generate_for(ROOT), encoding="utf-8")
     print(f"Đã ghi {board_path(ROOT).relative_to(ROOT)}")
+    for err in flow_errors(ROOT):
+        print(f"Cảnh báo: {err}")
     return 0
 
 

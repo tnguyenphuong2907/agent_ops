@@ -94,6 +94,12 @@ class BoardDrift(Repo):
         board = cd._load_sibling("build_board")
         self.write("management/BOARD.md", board.generate(self.root, "note PM"))
 
+    def test_unknown_flow_reported(self):
+        self.write("management/flows.md", "| ID | Tên |\n|---|---|\n| F01 | Một |\n")
+        self.write("management/tasks/E01-x/E01-T01-a/task.md", "---\nid: E01-T01\nepic: E01\ntitle: A\nstatus: ready\nflow: F09\n---\n")
+        got = cd.check_board(self.root)
+        self.assertTrue(any("flows.md" in e and "F09" in e for e in got), got)
+
     def test_clean_board_not_reported(self):
         self.assertEqual(cd.check_board(self.root), [])
 

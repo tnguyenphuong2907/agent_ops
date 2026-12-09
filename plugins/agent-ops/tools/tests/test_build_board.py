@@ -170,5 +170,132 @@ class Cli(BoardFixture):
         self.assertEqual(self.run_tool("--foo").returncode, 2)
 
 
+GOLDEN_NO_FLOWS = '# Bảng công việc\n\n> **Sinh tự động** bằng `build_board.py` (plugin agent-ops) từ frontmatter `task.md`, `epic.md` và phiếu DR trong `management/`. Không sửa tay, trừ khối ghi chú của PM giữa `<!-- PM:BEGIN -->` và `<!-- PM:END -->` (được giữ nguyên khi sinh lại).\n\n## Epic\n\n| Epic | Tiến độ (task done/tổng) | Trạng thái |\n|---|---|---|\n| [E01](tasks/E01-x/epic.md) Epic E01 | 1/2 | in_progress |\n| [E02](tasks/E02-x/epic.md) Epic E02 | 0/1 | backlog |\n\n## ⚠️ Đang chờ Product Owner\n\n- [DR-001](decision-requests/DR-001-x.md) (open) Câu hỏi 1 — hạn 2026-12-01\n\nChi tiết mọi phiếu: [DECISIONS-INBOX.md](DECISIONS-INBOX.md).\n\n## Ghi chú của PM\n\n<!-- PM:BEGIN -->\nnote\n<!-- PM:END -->\n\n## Task theo trạng thái (3)\n\n### in_progress (1)\n\n| ID | Tiêu đề | Epic | Người làm | Ưu tiên | Ngày dự kiến |\n|---|---|---|---|---|---|\n| [E01-T02](tasks/E01-x/E01-T02-b/task.md) | Hai | E01 | — | — | — |\n\n### ready (1)\n\n| ID | Tiêu đề | Epic | Người làm | Ưu tiên | Ngày dự kiến |\n|---|---|---|---|---|---|\n| [E02-T01](tasks/E02-x/E02-T01-c/task.md) | Ba | E02 | — | — | — |\n\n### done (1)\n\n| ID | Tiêu đề | Epic | Người làm | Ưu tiên | Ngày dự kiến |\n|---|---|---|---|---|---|\n| [E01-T01](tasks/E01-x/E01-T01-a/task.md) | Một | E01 | pm | P1 | — |\n'  # captured from build_board.py before E03-T24
+
+
+def add_flows(root: Path, rows: list[str], header: bool = True) -> None:
+    head = ["# Luồng", "", "| ID | Tên |", "|---|---|"] if header else []
+    (root / "management" / "flows.md").write_text("\n".join(head + rows) + "\n", encoding="utf-8")
+
+
+def add_sub(root: Path, task_dir: str, sid: str, **fm: str) -> None:
+    d = next((root / "management" / "tasks").glob(f"*/{task_dir}"))
+    lines = "\n".join(f"{k}: {v}" for k, v in fm.items())
+    (d / f"{sid}.md").write_text(f"---\nid: {sid}\n{lines}\n---\n", encoding="utf-8")
+
+
+def flow_row(board: str, fid: str) -> str:
+    return next(l for l in board.splitlines() if l.startswith(f"| {fid} |"))
+
+
+class FlowBoard(BoardFixture):
+    def setUp(self):
+        super().setUp()
+        add_epic(self.root, "E01")
+        add_flows(self.root, ["| F01 | Sổ nhỏ, thêm | E08 |", "| F02 | Test đầu vào | E07 |"])
+
+    def task(self, name: str, flow: str = "F01", status: str = "in_progress") -> str:
+        add_task(self.root, "E01", name, id=name[:7], epic="E01", title=name, status=status, flow=flow)
+        return name
+
+    def test_no_flows_matches_golden_bytes(self):
+        root = make_root(tempfile.mkdtemp())
+        add_epic(root, "E01"); add_epic(root, "E02", "backlog")
+        add_task(root, "E01", "E01-T01-a", id="E01-T01", epic="E01", title="Một", status="done", assignee="pm", priority="P1")
+        add_task(root, "E01", "E01-T02-b", id="E01-T02", epic="E01", title="Hai", status="in_progress")
+        add_task(root, "E02", "E02-T01-c", id="E02-T01", epic="E02", title="Ba", status="ready", flow="F01")
+        add_dr(root, 1, "open", "2026-12-01")
+        self.assertEqual(bb.generate(root, "note"), GOLDEN_NO_FLOWS)
+        add_flows(root, ["| không phải dòng F |"])
+        self.assertEqual(bb.generate(root, "note"), GOLDEN_NO_FLOWS)
+        self.assertEqual(bb.flow_errors(root), [])
+
+    def test_position_order_and_name(self):
+        add_flows(self.root, ["| F02 | Hai, phụ | E07 |", "| F01 | Một | E08 |"])
+        text = self.board()
+        self.assertLess(text.index("## Theo luồng"), text.index("## Epic"))
+        self.assertLess(text.index("| F02 | Hai |"), text.index("| F01 | Một |"))
+        self.assertIn("| Luồng | Tên | Thiết kế | BE | FE | E2E | Trạng thái |", text)
+
+    def test_accumulates_tasks_of_same_flow(self):
+        a, b = self.task("E01-T01-a"), self.task("E01-T02-b")
+        add_sub(self.root, a, "E01-T01-S01", layer="be", status="done")
+        add_sub(self.root, b, "E01-T02-S01", layer="be", status="ready")
+        add_sub(self.root, b, "E01-T02-S02", layer="be", status="backlog")
+        self.assertIn("| — | 1/3 | — | — |", flow_row(self.board(), "F01"))
+
+    def test_formatting_variants(self):
+        a = self.task("E01-T01-a")
+        add_sub(self.root, a, "E01-T01-S01", layer="BE", status="Done  # note")
+        add_sub(self.root, a, "E01-T01-S02", layer="**fe**", status="done")
+        add_sub(self.root, a, "E01-T01-S03", layer="  e2e  ", status="`done`")
+        self.assertIn("| — | 1/1 | 1/1 | 1/1 |", flow_row(self.board(), "F01"))
+
+    def test_empty_cells(self):
+        a = self.task("E01-T01-a")
+        add_sub(self.root, a, "E01-T01-S01", layer="", status="done")
+        add_sub(self.root, a, "E01-T01-S02", layer="be", status="")
+        self.assertIn("| — | 0/1 | — | — |", flow_row(self.board(), "F01"))
+
+    def test_wrong_values(self):
+        a = self.task("E01-T01-a")
+        add_sub(self.root, a, "E01-T01-S01", layer="backend", status="done")
+        self.task("E01-T02-b", flow="F99")
+        add_task(self.root, "E01", "E01-T03-c", id="E01-T03", epic="E01", title="c", status="ready")
+        text = self.board()
+        self.assertNotIn("F99 |", text)
+        self.assertIn("| — | — | — | — |", flow_row(text, "F01"))
+        self.assertEqual(bb.flow_errors(self.root), ["task E01-T02 có flow F99 không có trong flows.md"])
+
+    def test_table_only_subtasks_not_counted(self):
+        self.task("E01-T01-a")
+        (next((self.root / "management" / "tasks").glob("*/E01-T01-a")) / "task.md").write_text(
+            "---\nid: E01-T01\nepic: E01\nflow: F01\nstatus: ready\n---\n## Subtasks\n| S01 | be | done |\n", encoding="utf-8")
+        self.assertIn("| — | — | — | — | ready |", flow_row(self.board(), "F01"))
+
+    def test_status_priority(self):
+        self.assertEqual(bb.flow_status([]), "—")
+        self.assertEqual(bb.flow_status(["done", "blocked", "in_review"]), "blocked")
+        self.assertEqual(bb.flow_status(["done", "in_review"]), "in_progress")
+        self.assertEqual(bb.flow_status(["done", "done"]), "done")
+        self.assertEqual(bb.flow_status(["done", "ready", "backlog"]), "ready")
+        self.assertEqual(bb.flow_status(["done", "backlog"]), "backlog")
+        self.assertIn("| — | — | — | — | — |", flow_row(self.board(), "F02"))
+
+    def test_warning_conditions(self):
+        a = self.task("E01-T01-a")
+        add_sub(self.root, a, "E01-T01-S01", layer="be", status="done")
+        add_sub(self.root, a, "E01-T01-S02", layer="be", status="done")
+        add_sub(self.root, a, "E01-T01-S03", layer="fe", status="ready")
+        self.assertIn("in_progress ⚠️ |", flow_row(self.board(), "F01"))
+        (next((self.root / "management" / "tasks").glob("*/E01-T01-a")) / "E01-T01-S03.md").unlink()
+        self.assertNotIn("⚠️", flow_row(self.board(), "F01"))  # no fe subtask at all
+        add_sub(self.root, a, "E01-T01-S03", layer="doc", status="done")
+        self.assertNotIn("⚠️", flow_row(self.board(), "F01"))  # all started layers done, doc done does not trigger
+        add_sub(self.root, a, "E01-T01-S03", layer="doc", status="ready")
+        self.assertIn("⚠️", flow_row(self.board(), "F01"))  # doc counts as the unstarted "other" layer
+        add_sub(self.root, a, "E01-T01-S03", layer="fe", status="ready")
+        add_task(self.root, "E01", "E01-T01-a", id="E01-T01", epic="E01", title="a", status="in_review", flow="F01")
+        self.assertNotIn("⚠️", flow_row(self.board(), "F01"))  # only in_progress warns
+
+    def test_multiple_patterns(self):
+        add_flows(self.root, ["| **F03** | Ba | E09 |", "| F03 | trùng | E09 |", "| F01 | Có \\| gạch | E08 |"])
+        self.assertEqual(bb.load_flows(self.root), [("F03", "Ba"), ("F01", "Có | gạch")])
+        self.assertIn("| F01 | Có \\| gạch |", self.board())
+
+    def test_cli_check_reports_unknown_flow(self):
+        self.task("E01-T01-a", flow="F99")
+        env = {**os.environ, "AGENT_OPS_PROJECT_DIR": str(self.root)}
+        board_path = self.root / "management" / "BOARD.md"
+        board_path.write_text(self.board(), encoding="utf-8")
+        run = lambda *a: subprocess.run([sys.executable, "-I", str(TOOL), *a], capture_output=True, text=True, cwd=self.root, env=env)
+        bad = run("--check")
+        self.assertEqual(bad.returncode, 1)
+        self.assertIn("task E01-T01 có flow F99 không có trong flows.md", bad.stdout)
+        self.task("E01-T01-a", flow="F01")
+        board_path.write_text(self.board(), encoding="utf-8")
+        self.assertEqual(run("--check").returncode, 0)
+
+
 if __name__ == "__main__":
     unittest.main()

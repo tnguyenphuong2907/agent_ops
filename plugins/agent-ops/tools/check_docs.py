@@ -157,8 +157,10 @@ def _link_problem(path: Path, target: str, cache: dict[Path, set[str]]) -> str |
 
 
 def check_board(root: Path) -> list[str]:
-    msg = _load_sibling("build_board").board_mismatch(root)
-    return [f"{mgmt_rel(root)}/BOARD.md: {msg}"] if msg else []
+    board = _load_sibling("build_board")
+    msg = board.board_mismatch(root)
+    errors = [f"{mgmt_rel(root)}/BOARD.md: {msg}"] if msg else []
+    return errors + [f"{mgmt_rel(root)}/flows.md: {e}" for e in board.flow_errors(root)]
 
 
 def dr_statuses(root: Path) -> dict[str, str]:

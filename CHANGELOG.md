@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.0
+
+- `build_board.py`: when `<mgmt>/flows.md` has F rows, BOARD.md gets a "Theo luồng" table (per flow: subtask done/total by layer from subtask frontmatter, status, warning when one layer is done while another has not started). `--check` and `build_inbox.py --check` report tasks whose `flow` is not in `flows.md`. No `flows.md`: BOARD.md unchanged.
+
 ## 0.6.1
 
 - study-english D-257: a task-level plan may be split into `### BE (S03–S05)`, `### FE (S06)`, `### E2E (S07)` and `### Chung`. `ctx_pack.py` prints only the sections covering the subtask plus `Chung`; `check_task.py` and `brief_guard.py` accept a department section as the plan of the subtasks it covers and fail when none covers a `plan: opus` subtask.
