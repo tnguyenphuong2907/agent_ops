@@ -160,15 +160,22 @@ def flow_status(statuses: list[str]) -> str:
         return "in_progress"
     if all(s == "done" for s in statuses):
         return "done"
+    if "done" in statuses:
+        return "in_progress"
     return "ready" if "ready" in statuses else "backlog"
 
 
 def needs_warning(statuses: list[str], counts: dict[str, tuple[int, int]]) -> bool:
-    """A task is in_progress, one BE/FE/E2E layer is fully done and another layer has not started."""
+    """A task is in_progress, one BE/FE/E2E layer is fully done and another layer has not started.
+
+    "Another layer" includes doc/other layers: finished BE with an unstarted doc layer also warns.
+    """
     if "in_progress" not in statuses:
         return False
     finished = [l for l in WARN_LAYERS if 0 < counts[l][0] == counts[l][1]]
-    return any(counts[l][1] > 0 and counts[l][0] == 0 for l in FLOW_LAYERS if l not in finished) if finished else False
+    if not finished:
+        return False
+    return any(counts[l][1] > 0 and counts[l][0] == 0 for l in FLOW_LAYERS if l not in finished)
 
 
 def flow_section(flows: list[tuple[str, str]], tasks: list[dict[str, str]], root: Path) -> list[str]:

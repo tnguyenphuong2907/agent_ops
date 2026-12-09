@@ -259,7 +259,10 @@ class FlowBoard(BoardFixture):
         self.assertEqual(bb.flow_status(["done", "in_review"]), "in_progress")
         self.assertEqual(bb.flow_status(["done", "done"]), "done")
         self.assertEqual(bb.flow_status(["done", "ready", "backlog"]), "ready")
-        self.assertEqual(bb.flow_status(["done", "backlog"]), "backlog")
+        self.assertEqual(bb.flow_status(["done", "backlog"]), "in_progress")
+        self.assertEqual(bb.flow_status(["done", "blocked", "backlog"]), "blocked")
+        self.assertEqual(bb.flow_status(["ready", "backlog"]), "ready")
+        self.assertEqual(bb.flow_status(["backlog", "backlog"]), "backlog")
         self.assertIn("| — | — | — | — | — |", flow_row(self.board(), "F02"))
 
     def test_warning_conditions(self):
