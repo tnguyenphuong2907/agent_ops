@@ -24,7 +24,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import handoff  # noqa: E402
-from _project import ConfigError, merge_settings, mgmt_rel, project_root  # noqa: E402
+from _project import (CONFIG_NAME, ConfigError, merge_settings, mgmt_rel, parse_local_check,  # noqa: E402
+                      parse_local_stamp_dir, project_root)
 
 REPO = project_root()
 os.environ.setdefault("AGENT_OPS_PROJECT_DIR", str(REPO))  # child tools find the project
@@ -173,6 +174,24 @@ def pr_body(tid: str, text: str, verdict: str, claude: bool) -> str:
     return "\n\n".join(parts) + "\n"
 
 
+def ensure_stamp(repo: Path, stamp_dir: str, check_cmd: str | None, sha: str) -> str:
+    """Make sure merge_pr's local stamp exists for `sha` (this script's own commit); "" when it does.
+
+    The close commit only touches management files, so a project check script that reuses the
+    previous commit's result (rescanning secrets only) writes the stamp in seconds.
+    """
+    stamp = repo / out("git", "rev-parse", "--git-common-dir") / stamp_dir / sha
+    if stamp.is_file():
+        return ""
+    if not check_cmd:
+        return f"chưa có dấu kiểm local cho {sha[:8]}: chạy script kiểm local ở commit này (khai `merge.local_check` để tự chạy)"
+    print(f"Chạy kiểm local cho commit đóng task: {check_cmd}", flush=True)
+    run = subprocess.run(["sh", "-c", check_cmd], cwd=repo, stdout=sys.stderr, check=False)
+    if stamp.is_file():
+        return ""
+    return f"`{check_cmd}` không ghi dấu kiểm cho {sha[:8]} (exit {run.returncode}): sửa lỗi, chạy lại lệnh đó"
+
+
 def open_pr(base: str, branch: str, title: str, body: str) -> tuple[str, str]:
     """(PR number, note). Creates the PR when the branch has none; marks a draft ready."""
     view = sh("gh", "pr", "view", branch, "--json", "number,isDraft,state", check=False)
@@ -288,6 +307,11 @@ def main(argv: list[str]) -> int:
     sh("git", "add", "--", *sorted(rel(p) for p in docs), f"{MGMT}/BOARD.md")
     sh("git", "commit", "-m", msg)
     sha = out("git", "rev-parse", "--short", "HEAD")
+    # merge_pr gates on a local stamp for the PR head: this commit has none yet (D-235).
+    cfg_path = REPO / CONFIG_NAME
+    cfg = cfg_path.read_text(encoding="utf-8") if cfg_path.is_file() else ""
+    stamp_dir = parse_local_stamp_dir(cfg)
+    stamp_note = ensure_stamp(REPO, stamp_dir, parse_local_check(cfg), out("git", "rev-parse", "HEAD")) if stamp_dir else ""
     push = sh("git", "push", "origin", "HEAD", check=False)
     note = ""
     if args.pr and push.returncode == 0:
@@ -303,11 +327,15 @@ def main(argv: list[str]) -> int:
         print(f"PR {pr}: {note}" if pr else note)
     if epic_all_done:
         print(f"Mọi task của epic {tid[:3]} đã done: cân nhắc đóng epic (không tự đổi).")
-    failed = push.returncode != 0 or note.startswith("KHÔNG")
+    if stamp_note:
+        print(f"Kiểm local: {stamp_note}")
+    failed = push.returncode != 0 or note.startswith("KHÔNG") or bool(stamp_note)
     if push.returncode != 0:
         nxt = f"push lại (`git push origin HEAD`, đang thiếu commit {sha}) rồi mới merge"
     elif note.startswith("KHÔNG bỏ được nháp"):
         nxt = f"bỏ nháp PR #{pr} rồi gõ `mp {pr}`"
+    elif stamp_note:
+        nxt = f"{stamp_note}, rồi mới " + (f"`mp {pr}`" if pr else "mở PR và `mp`")
     else:
         nxt = f"mp {pr}" if pr else "mở PR rồi gõ `mp <số PR>`"
     if args.handoff or args.next_step:
