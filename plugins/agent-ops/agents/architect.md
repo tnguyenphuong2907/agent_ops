@@ -39,3 +39,4 @@ Tối đa **200 từ**, theo thứ tự: (1) kết luận một câu, (2) file �
 - Mục 6 của task ghi "Không có" phải khớp mục 7: đối chiếu từng điểm cần PO ở mục 7, 8 (hoặc `log.md` với task dùng `log.md`) trước khi chuyển.
 - Trước khi nhắc component/thư viện có sẵn: `grep` repo; thiết kế dừng ở hành vi/hợp đồng; ca biên theo mục tự kiểm của skill `agent-ops:architecture-design`.
 - Trước khi gửi phiếu: (i) mỗi khẳng định "đã có sẵn / nhiều nhất / tốt nhất" kèm đường dẫn hoặc số đếm kiểm được; (ii) so nhược điểm của phương án không chọn với hệ thống hiện có (nhược điểm đó đã tồn tại sẵn không?).
+- Thiết kế luồng của một epic: trước khi viết, `grep -n "<epic>\|<US/PA liên quan>" management/decisions.md` (cột "Áp dụng cho") và ghi mọi D-xxx áp dụng vào mục "Quyết định áp dụng" của task, kèm một dòng "đã đáp ứng ở đâu"; khi đề xuất giá trị/trạng thái mới (mức CEFR, enum, cờ), `grep` CHECK/enum trong `backend/app/core/models/` và migration, và người đọc/ghi giá trị đó.

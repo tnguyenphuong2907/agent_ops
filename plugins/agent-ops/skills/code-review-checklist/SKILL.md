@@ -44,6 +44,7 @@ Tên module/env/endpoint/bảng có thể chốt muộn: lệch tên không ph�
 - [ ] Phần chỉ lộ ở chế độ dev (StrictMode) có test mount-lại.
 - [ ] Test dùng thời gian thật (`sleep`, `now`, TOTP, TTL, hết hạn): không tính lại giá trị phụ thuộc đồng hồ sau `sleep`; gửi lại đúng giá trị cũ hoặc tiêm đồng hồ; reviewer chạy `grep -n "sleep(\|now(\|time.time(\|now_code("` trong test đã đổi.
 - [ ] Subtask sửa công cụ quản lý (`management/tools/`): có bảng 5 loại ca phản ví dụ (nhiều mẫu/dòng, đậm/nghiêng, ô trống, giá trị sai, ngưỡng ngày) và 1 test mỗi ca; reviewer vẫn tự chạy thật.
+- [ ] Luật lõi, ràng buộc validate, cách ly `user_id` của task: có dòng bằng chứng "bỏ điều kiện → test đỏ"; reviewer lấy mẫu 2 luật, tự bỏ thử và chạy test.
 - [ ] Task đồng bộ/chuyển quy tắc: mục 3 có lệnh `grep` theo ID, số kết quả, danh sách file, ghi sau subtask sửa cuối kèm mã subtask. Chạy lại đúng lệnh đó; lệch số kết quả hoặc danh sách file = `DRIFT`. Không đòi hash commit.
 
 Mức độ: **Blocker** (sai/không an toàn) · **Major** (phải sửa trước merge) · **Minor** (nên sửa) · **Nit** (tuỳ).

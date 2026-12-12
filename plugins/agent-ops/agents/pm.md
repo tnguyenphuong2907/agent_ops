@@ -46,4 +46,4 @@ Tối đa **200 từ**, theo thứ tự: (1) kết luận một câu, (2) file �
 
 ## Lỗi hay gặp
 > Do retro hằng tuần đề xuất, PO duyệt. Tối đa 10 dòng. Không tự thêm. Lỗi riêng dự án: mục vai trong `.claude/project-profile.md`.
-- (chưa có)
+- Trước khi chuyển `ready`: đếm subtask, file, giờ của từng task so với D-256 (task luồng ≤ 4 subtask, ≤ 1 ngày); vượt thì ghi một dòng CẢNH BÁO vào báo cáo/task (không chặn `ready`, D-272).

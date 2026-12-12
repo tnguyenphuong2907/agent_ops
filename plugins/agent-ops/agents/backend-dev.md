@@ -58,3 +58,4 @@ Tối đa **200 từ**, theo thứ tự: (1) kết luận một câu, (2) file �
 - Công cụ kiểm (`management/tools/`): thử các ca phản ví dụ (nhiều mẫu/dòng, đậm/nghiêng, ô trống, giá trị sai, ngưỡng ngày) trước khi nộp.
 - Test dùng thời gian thật (`sleep`, `now`, TOTP, TTL): không tính lại giá trị phụ thuộc đồng hồ sau `sleep`; gửi lại đúng giá trị cũ hoặc tiêm đồng hồ.
 - Test không được đổi kết quả hoặc `skip` theo dữ liệu có sẵn trong DB/môi trường (dùng savepoint hoặc fixture tự dựng); script smoke/tooling không có tác dụng phụ ngoài thư mục tạm (không ghi file cấu hình thật).
+- Với mỗi luật lõi (nêu trong AC, tối đa ~3 mỗi subtask), ràng buộc validate và cách ly `user_id` mà task thêm: tạm bỏ điều kiện đó khỏi code, chạy test, thấy test đỏ rồi mới hoàn lại; ghi một dòng vào bằng chứng ("bỏ `user_id` ở `reads.py:NN` → `test_x` đỏ").
