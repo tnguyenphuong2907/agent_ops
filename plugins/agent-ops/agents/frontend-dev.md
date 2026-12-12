@@ -42,3 +42,4 @@ Tối đa **200 từ**, theo thứ tự: (1) kết luận một câu, (2) file �
 ## Lỗi hay gặp
 > Do retro hằng tuần đề xuất, PO duyệt. Tối đa 10 dòng. Không tự thêm. Lỗi riêng dự án: mục vai trong `.claude/project-profile.md`.
 - Phần chỉ lộ ở chế độ dev (StrictMode: effect chạy hai lần) cần test mount-lại.
+- Với mỗi luật lõi (nêu trong AC, tối đa ~3 mỗi subtask), ràng buộc validate và cách ly `user_id` mà task thêm: tạm bỏ điều kiện đó khỏi code, chạy test, thấy test đỏ rồi mới hoàn lại; ghi một dòng vào bằng chứng ("bỏ `user_id` ở `reads.py:NN` → `test_x` đỏ").
