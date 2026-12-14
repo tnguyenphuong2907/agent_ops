@@ -38,10 +38,19 @@ def put_field(text: str, key: str, value: str) -> str:
 
 
 def set_row_status(text: str, sub_id: str, status: str) -> str:
-    """Last cell of the `| <sub_id> | ... |` row of the subtask table."""
-    def repl(m: re.Match) -> str:
-        return f"{m.group(1)} {status} |"
-    return re.sub(rf"(?m)^(\| {sub_id} \|(?:.*\|)?)[^|\n]*\|[ \t]*$", repl, text, count=1)
+    """Set the `Trạng thái` cell (found by header name, else the last cell) of the `| <sub_id> | ... |` row."""
+    col = ct.status_col(text)
+    lines = text.split("\n")
+    for i, line in enumerate(lines):
+        if not line.startswith(f"| {sub_id} |"):
+            continue
+        cells = re.split(r"(?<!\\)\|", line.rstrip())
+        # cells[0] is "" (before the first pipe) and cells[-1] is "" (after the last)
+        idx = (col + 1) if col is not None and col + 1 < len(cells) - 1 else len(cells) - 2
+        cells[idx] = f" {status} "
+        lines[i] = "|".join(cells)
+        break
+    return "\n".join(lines)
 
 
 def started_at(history: str, sub_id: str) -> datetime | None:

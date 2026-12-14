@@ -82,13 +82,28 @@ def result_ok(body: str, word: str) -> bool:
     return any(line.strip().startswith(f"**Kết quả:** ✅ {word}") for line in COMMENT.sub("", body).splitlines())
 
 
+def cells_of(line: str) -> list[str]:
+    return [c.strip() for c in re.split(r"(?<!\\)\|", line.strip().strip("|"))]
+
+
+def status_col(text: str) -> int | None:
+    """Index of the `Trạng thái` column in the header row of the Subtasks table, if the header names it."""
+    for line in text.splitlines():
+        if line.startswith("|") and "ID" in line and "Trạng thái" in line:
+            names = cells_of(line)
+            if "Trạng thái" in names:
+                return names.index("Trạng thái")
+    return None
+
+
 def subtask_rows(text: str, tid: str) -> list[tuple[str, str]]:
-    """(subtask id, status) from the Subtasks table: first and last cell of rows starting with `| <tid>-S`."""
+    """(subtask id, status) from the Subtasks table; status column found by header name, else the last cell."""
+    col = status_col(text)
     rows = []
     for line in text.splitlines():
         if line.startswith(f"| {tid}-S"):
-            cells = [c.strip() for c in line.strip().strip("|").split("|")]
-            rows.append((cells[0], cells[-1]))
+            cells = cells_of(line)
+            rows.append((cells[0], cells[col] if col is not None and col < len(cells) else cells[-1]))
     return rows
 
 
@@ -174,15 +189,46 @@ def pr_body(tid: str, text: str, verdict: str, claude: bool) -> str:
     return "\n\n".join(parts) + "\n"
 
 
+def tagged_commits(base: str, tid: str) -> bool:
+    """Whether a commit on this branch (vs origin/<base>, else <base>) carries `[<tid>` in its message."""
+    for ref in (f"origin/{base}", base):
+        res = sh("git", "log", f"{ref}..HEAD", "--format=%B", check=False)
+        if res.returncode == 0:
+            return f"[{tid}" in res.stdout
+    return False
+
+
+def failed_stamp(repo: Path, stamp_dir: str, sha: str, mgmt: str = MGMT) -> Path | None:
+    """`<stamp_dir>/<sha>.failed` of `sha` or of the nearest ancestor with only `mgmt/` changes since (D-236)."""
+    base = repo / out("git", "rev-parse", "--git-common-dir") / stamp_dir
+    for cand in out("git", "rev-list", "--max-count=50", sha).split():
+        if cand != sha:
+            changed = out("git", "diff", "--name-only", cand, sha).splitlines()
+            if any(not f.startswith(mgmt.rstrip("/") + "/") for f in changed):
+                return None  # code changed since: an older failure no longer applies
+        if (base / cand).is_file():
+            return None  # this commit already passed: older failures were superseded
+        if (base / f"{cand}.failed").is_file():
+            return base / f"{cand}.failed"
+    return None
+
+
 def ensure_stamp(repo: Path, stamp_dir: str, check_cmd: str | None, sha: str) -> str:
     """Make sure merge_pr's local stamp exists for `sha` (this script's own commit); "" when it does.
 
     The close commit only touches management files, so a project check script that reuses the
-    previous commit's result (rescanning secrets only) writes the stamp in seconds.
+    previous commit's result (rescanning secrets only) writes the stamp in seconds. When that result
+    was a failure (`.failed` file), stop at once instead of rerunning the whole check.
     """
     stamp = repo / out("git", "rev-parse", "--git-common-dir") / stamp_dir / sha
     if stamp.is_file():
         return ""
+    failed = failed_stamp(repo, stamp_dir, sha)
+    if failed:
+        detail = failed.read_text(encoding="utf-8", errors="replace").strip().splitlines()[1:]
+        shown = "\n".join(f"  {l}" for l in detail[:20]) or "  (file không ghi chi tiết)"
+        return (f"kiểm local đã trượt ở {failed.name[:-7][:8]} (từ đó chỉ đổi {MGMT}/), không chạy lại. "
+                f"Sửa lỗi rồi chạy lại check; hoặc `--no-check` nếu PO duyệt ngoại lệ.\n{shown}")
     if not check_cmd:
         return f"chưa có dấu kiểm local cho {sha[:8]}: chạy script kiểm local ở commit này (khai `merge.local_check` để tự chạy)"
     print(f"Chạy kiểm local cho commit đóng task: {check_cmd}", flush=True)
@@ -193,11 +239,13 @@ def ensure_stamp(repo: Path, stamp_dir: str, check_cmd: str | None, sha: str) ->
 
 
 def plan_close(writes: dict[Path, str], task_md: Path, text: str, tdir: Path, tid: str, today: str, old: str,
-               verdict: str, epic_md: Path) -> bool:
+               verdict: str, epic_md: Path, no_check: bool = False) -> bool:
     """Fill `writes` with every file's closed content, touching no file; return whether the epic is all done."""
     text = set_field(text, "status", "done")
     log_md = tdir / "log.md"
     row = f"| {today} | close-task | {old} → done: {verdict} |"
+    if no_check:
+        row += f"\n| {today} | close-task | bỏ kiểm local (--no-check) khi đóng {tid} |"
     if log_md.exists():
         writes[log_md] = add_history_row(log_md.read_text(encoding="utf-8"), row)
     else:
@@ -242,6 +290,8 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--pr", action="store_true")
     parser.add_argument("--handoff", action="store_true")
     parser.add_argument("--next", dest="next_step")
+    parser.add_argument("--no-check", action="store_true",
+                        help="skip the local check stamp (PO-approved exception; logged in the task history)")
     args = parser.parse_args(argv)
     branch = out("git", "branch", "--show-current")
     tid = args.task_id or infer_id(branch)
@@ -257,8 +307,8 @@ def main(argv: list[str]) -> int:
     except ConfigError as e:
         print(f"Dừng: {e}")
         return 2
-    if branch == base or tid not in branch:
-        fails.append(f"nhánh hiện tại `{branch}` phải khác {base} và chứa {tid}")
+    if branch == base or (tid not in branch and not tagged_commits(base, tid)):
+        fails.append(f"nhánh hiện tại `{branch}` phải khác {base} và chứa {tid} (trong tên nhánh hoặc `[{tid}` ở commit so với {base})")
     dirty = porcelain_paths(sh("git", "status", "--porcelain", "--untracked-files=no").stdout)
     dirty = [p for p in dirty if not p.startswith(rel(tdir) + "/")]
     if dirty:
@@ -301,7 +351,7 @@ def main(argv: list[str]) -> int:
     # Compute every edit in memory first; write only once all of them succeeded (no half-closed task).
     writes: dict[Path, str] = {}
     try:
-        epic_all_done = plan_close(writes, task_md, text, tdir, tid, today, old, verdict, epic_md)
+        epic_all_done = plan_close(writes, task_md, text, tdir, tid, today, old, verdict, epic_md, args.no_check)
     except ValueError as e:
         print(f"Không đóng {tid} (chưa sửa gì): {e}")
         return 1
@@ -329,7 +379,7 @@ def main(argv: list[str]) -> int:
     cfg_path = REPO / CONFIG_NAME
     cfg = cfg_path.read_text(encoding="utf-8") if cfg_path.is_file() else ""
     stamp_dir = parse_local_stamp_dir(cfg)
-    stamp_note = ensure_stamp(REPO, stamp_dir, parse_local_check(cfg), out("git", "rev-parse", "HEAD")) if stamp_dir else ""
+    stamp_note = ensure_stamp(REPO, stamp_dir, parse_local_check(cfg), out("git", "rev-parse", "HEAD")) if stamp_dir and not args.no_check else ""
     push = sh("git", "push", "origin", "HEAD", check=False)
     note = ""
     if args.pr and push.returncode == 0:
