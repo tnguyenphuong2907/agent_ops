@@ -74,6 +74,14 @@ class FailedGuard(unittest.TestCase):
         _, run = self.run_stamp()
         run.assert_called_once()
 
+    def test_passed_intermediate_stamp_stops_walk(self):
+        self.failed(self.c1)
+        m1 = self.commit("m1", f"{MG}/a.md")
+        (self.repo / ".git" / "local-check" / m1).write_text("ok")
+        self.commit("m2", f"{MG}/b.md")
+        note, run = self.run_stamp()
+        run.assert_called_once()  # not blocked by c1.failed: m1 passed
+
     def test_stamp_wins(self):
         self.failed(self.c1)
         (self.repo / ".git" / "local-check" / self.c1).write_text("ok")

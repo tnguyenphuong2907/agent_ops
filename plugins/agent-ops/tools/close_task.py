@@ -206,6 +206,8 @@ def failed_stamp(repo: Path, stamp_dir: str, sha: str, mgmt: str = MGMT) -> Path
             changed = out("git", "diff", "--name-only", cand, sha).splitlines()
             if any(not f.startswith(mgmt.rstrip("/") + "/") for f in changed):
                 return None  # code changed since: an older failure no longer applies
+        if (base / cand).is_file():
+            return None  # this commit already passed: older failures were superseded
         if (base / f"{cand}.failed").is_file():
             return base / f"{cand}.failed"
     return None
@@ -243,7 +245,7 @@ def plan_close(writes: dict[Path, str], task_md: Path, text: str, tdir: Path, ti
     log_md = tdir / "log.md"
     row = f"| {today} | close-task | {old} → done: {verdict} |"
     if no_check:
-        row += f"\n| {today} | close-task | PO duyệt ngoại lệ --no-check: bỏ qua kiểm local khi đóng {tid} |"
+        row += f"\n| {today} | close-task | bỏ kiểm local (--no-check) khi đóng {tid} |"
     if log_md.exists():
         writes[log_md] = add_history_row(log_md.read_text(encoding="utf-8"), row)
     else:
