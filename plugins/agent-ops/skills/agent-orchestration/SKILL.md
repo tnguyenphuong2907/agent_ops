@@ -50,6 +50,7 @@ thì xong việc đang làm, ghi `management/HANDOFF.md` (≤ 15 dòng: việc �
 ## Làm việc trong phiên chính
 - **Không im lặng lâu:** trước một chuỗi tool dài (nhiều lượt đọc/sửa, test, chờ agent) nói một câu đang làm gì.
 - **Tạo nhánh từ `origin/<base>` luôn kèm `--no-track`** (hook `branch_guard.py` chặn nếu thiếu).
+- **Không giao agent commit trong lúc script kiểm local (check.sh) đang chạy;** chạy check một lần sau commit cuối (dấu theo commit bắt đầu, commit mới làm kết quả lệch).
 
 ## Quy tắc 10: đầu phiên mới
 PO nói tiếp việc cũ → đọc `management/HANDOFF.md` trước, không đọc lại tài liệu để dựng lại ngữ cảnh.
