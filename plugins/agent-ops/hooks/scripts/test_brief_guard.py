@@ -13,7 +13,7 @@ SPEC = importlib.util.spec_from_file_location("brief_guard", HERE / "brief_guard
 guard = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(guard)
 
-LINES = "Quyết định đang treo: không có\n- **Reviewer sẽ kiểm:** AC\nĐầu ra bắt buộc: commit\nĐóng việc: qa\n"
+LINES = "Chạy lệnh: foreground\nQuyết định đang treo: không có\n- **Reviewer sẽ kiểm:** AC\nĐầu ra bắt buộc: commit\nĐóng việc: qa\n"
 
 
 def call(role="backend-dev", model="sonnet", prompt="Làm E09-T01-S02\n" + LINES) -> dict:
@@ -38,6 +38,13 @@ class Guard(unittest.TestCase):
 
     def test_complete_brief_passes(self):
         self.assertEqual(self.problems(), [])
+
+    def test_foreground_required_for_run_roles(self):
+        bare = "Làm E09-T01-S02\n" + LINES.replace("Chạy lệnh: foreground\n", "")
+        for role in ("backend-dev", "qa", "code-reviewer"):
+            self.assertIn("foreground", " ".join(self.problems(role=role, prompt=bare)))
+        self.assertEqual(self.problems(role="architect", prompt=bare), [])
+        self.assertEqual(self.problems(prompt=bare + "Lệnh không chạy nền.\n"), [])
 
     def test_missing_lines(self):
         found = self.problems(prompt="Làm E09-T01-S02\nĐóng việc: qa")
