@@ -76,6 +76,8 @@ def build(sub_id: str, rnd: int, plan: bool) -> str:
         f"{sub_id}, vòng {rnd}: <điền việc cần làm một câu>",
         f"Trạng thái: {ct.frontmatter(text).get('status', '?')}; xong: {', '.join(done) or 'chưa có'}; "
         f"còn: {', '.join(other) or 'không'}",
+        "Chạy lệnh: foreground, không chạy nền (không `run_in_background`, không Monitor); "
+        "báo cáo chỉ sau khi mọi lệnh đã xong",
         f"Còn mở: {', '.join(findings) + ' (mục 4)' if findings else 'không có'}",
         f"Đọc: `ctx_pack.py {sub_id}` (chạy riêng, không gộp lệnh khác; in theo phần, `--part N`); "
         f"mục khác của task: `task_section.py {tid} <mục>`",

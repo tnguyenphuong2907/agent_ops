@@ -8,6 +8,8 @@ For `agent-ops:*` agents (except pm and haiku runs) whose prompt names a task:
 - a dev run on opus states `Lý do opus:`; execution defaults to sonnet;
 - a planning run (`Chế độ: lập kế hoạch`) uses opus;
 - no `<điền …>` placeholder of brief.py is left;
+- a run that executes checks (dev, qa, reviewers) says they run in the foreground: a background command wakes the
+  agent again after its final report, which then repeats (D-280 of study-english);
 - a subtask marked `plan: opus` is not coded before its "## Kế hoạch" section is written.
 Denies with the reason so the main session fixes and resends. Any internal error lets the call pass.
 Standard library only.
@@ -38,6 +40,8 @@ DR_WORK = re.compile(rf"(?im)\b{_VERB}(?:[ \t]+{_FILL})*[ \t]*:?[ \t]*[`*\"]*{_D
                      rf"|^\W*(?:phiếu[ \t]+)?DR-\d{{3}}[`*]*[ \t]*:[ \t]*{_VERB}\b")
 TYPE1_RULE = re.compile(r"(?i)\b(quy tắc|nhóm|rule)\W{0,4}1\.(1[0-2]|[1-9])\b")
 PLACEHOLDER = re.compile(r"<điền[^>\n]*>")
+RUN_ROLES = DEV_ROLES | {"qa", "code-reviewer", "db-designer", "db-reviewer"}
+FOREGROUND = re.compile(r"(?i)\bforeground\b|không chạy nền")
 OPUS_REASON = re.compile(r"(?im)^\W*Lý do opus:[ \t*]*\S")
 
 
@@ -60,6 +64,9 @@ def problems(tool_input: dict, root: Path) -> list[str]:
     missing = [l for l in LABELS if not re.search(rf"(?im)^\W*{l}[^:\n]*:", prompt)]
     if missing:
         found.append("brief thiếu dòng: " + "; ".join(f"`{m}:`" for m in missing) + " (không có gì thì ghi `không có`)")
+    if role in RUN_ROLES and not FOREGROUND.search(prompt):
+        found.append("brief thiếu câu chạy lệnh foreground: ghi `Chạy lệnh: foreground, không chạy nền; "
+                     "báo cáo chỉ sau khi mọi lệnh đã xong`")
     if role in DEV_ROLES:
         if model == "opus" and not OPUS_REASON.search(prompt):
             found.append("dev chạy opus cần dòng `Lý do opus:` (mặc định sonnet; subtask khó thì opus lập kế hoạch rồi sonnet code)")
