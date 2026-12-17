@@ -1,7 +1,7 @@
 """UserPromptSubmit hook: zero-token shortcuts for mechanical PM chores.
 
   mp [PR ...]    -> tools/merge_pr.py   (merge + clean up; typing it is the PO's OK to merge)
-  ct [TASK-ID] [--pr] [--handoff] -> tools/close_task.py (close a task after review Approved + QA Passed)
+  ct [TASK-ID] -> tools/close_task.py --pr --handoff (close a task after review Approved + QA Passed; --pr and --handoff are on by default)
 
 The script runs inside the hook; its report (with a status line) goes to the model as context and is relayed
 verbatim in one short turn, so it shows on mobile / remote control too (a block reason does not). Any other prompt
@@ -26,7 +26,11 @@ def match(prompt: str) -> tuple[str, list[str]] | None:
     for pattern, script in SHORTCUTS.values():
         m = pattern.match(prompt)
         if m:
-            return script, [a.lower() if a.startswith("--") else a.upper() for a in m.group(1).split()] if "close_task" in script else m.group(1).split()
+            if "close_task" in script:
+                args = [a.lower() if a.startswith("--") else a.upper() for a in m.group(1).split()]
+                # ct opens the PR and writes HANDOFF by default
+                return script, args + [f for f in ("--pr", "--handoff") if f not in args]
+            return script, m.group(1).split()
     return None
 
 
