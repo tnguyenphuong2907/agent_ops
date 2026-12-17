@@ -35,6 +35,16 @@ def verdict_errors(task_text: str) -> list[str]:
     return errors
 
 
+def evidence_errors(task_text: str, tdir: Path) -> list[str]:
+    """Same evidence rule as close_task.py, so a task that cannot be closed is not reported as ready."""
+    if not ct.frontmatter(task_text).get("qa"):
+        return []
+    ev = tdir / "evidence"
+    if ev.is_dir() and any(p.is_file() for p in ev.rglob("*")):
+        return []
+    return ["không có bằng chứng QA trong evidence/ (qa ghi file bằng chứng, task tài liệu cũng cần)"]
+
+
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(prog="prepare_close.py", description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -44,7 +54,7 @@ def main(argv: list[str]) -> int:
     task_md = ct.find_task(tid)
     tdir = task_md.parent
     text = task_md.read_text(encoding="utf-8")
-    errors = verdict_errors(text) + check_task.gate_errors(tdir, tid, "close")
+    errors = verdict_errors(text) + evidence_errors(text, tdir) + check_task.gate_errors(tdir, tid, "close")
     move: list[tuple[Path | None, str, str, str]] = []
     for sub in sorted(tdir.glob(f"{tid}-S*.md")):
         body = sub.read_text(encoding="utf-8")
