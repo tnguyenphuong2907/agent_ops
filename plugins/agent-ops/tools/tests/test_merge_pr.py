@@ -65,8 +65,9 @@ class ShortcutPattern(unittest.TestCase):
             self.assertEqual(self.hook.match(p)[0], "merge_pr.py", p)
 
     def test_ct(self):
-        self.assertEqual(self.hook.match("ct"), ("close_task.py", []))
-        self.assertEqual(self.hook.match("ct e03-t31"), ("close_task.py", ["E03-T31"]))
+        self.assertEqual(self.hook.match("ct"), ("close_task.py", ["--pr", "--handoff"]))
+        self.assertEqual(self.hook.match("ct e03-t31"), ("close_task.py", ["E03-T31", "--pr", "--handoff"]))
+        self.assertEqual(self.hook.match("ct E03-T31 --pr"), ("close_task.py", ["E03-T31", "--pr", "--handoff"]))
         self.assertIsNone(self.hook.match("ct E03-T31 nhé"))
 
     def test_no_match(self):
