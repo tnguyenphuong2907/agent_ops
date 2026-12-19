@@ -1,8 +1,7 @@
 ---
 name: merge-pr
-description: Merge PR đủ điều kiện rồi dọn sau merge bằng script `merge_pr.py` của plugin. Chỉ PO gọi. PO gõ `mp [PR...]` = chạy script, 0 token.
+description: Merge PR đủ điều kiện rồi dọn sau merge bằng script `merge_pr.py` của plugin. PO hoặc agent (sau khi check.sh đạt) gọi. PO gõ `mp [PR...]` = chạy script, 0 token.
 argument-hint: "[PR...]  (bỏ trống = mọi PR đang mở + PR merge tay còn nhánh local)"
-disable-model-invocation: true
 context: fork
 model: haiku
 ---
